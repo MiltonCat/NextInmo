@@ -274,16 +274,24 @@ function SetupCard() {
   );
 }
 
-// Tarjeta de error si la API responde mal (property ID equivocado, sin permisos…).
+// Tarjeta de error si la API responde mal.
 function ErrorCard({ message }) {
+  const cuotaAgotada = /RESOURCE_EXHAUSTED|quota exceeded|quota exhausted/i.test(message);
   return (
     <div className="mx-auto max-w-2xl rounded-2xl border border-rose-200 bg-rose-50 p-6 text-sm text-rose-900">
       <h2 className="text-base font-semibold">No se pudieron leer los datos</h2>
-      <p className="mt-2">
-        Las credenciales están cargadas pero Google rechazó la consulta. Revisá que el{" "}
-        <code>GA_PROPERTY_ID</code> sea el número correcto y que la cuenta de servicio tenga acceso
-        de <strong>Lector</strong> a la propiedad.
-      </p>
+      {cuotaAgotada ? (
+        <p className="mt-2">
+          Google Analytics alcanzó una cuota de consultas. Esperá un momento y recargá la página.
+          Si vuelve a pasar, revisá si otros procesos están consultando la misma propiedad.
+        </p>
+      ) : (
+        <p className="mt-2">
+          Las credenciales están cargadas pero Google rechazó la consulta. Revisá que el{" "}
+          <code>GA_PROPERTY_ID</code> sea el número correcto y que la cuenta de servicio tenga acceso
+          de <strong>Lector</strong> a la propiedad.
+        </p>
+      )}
       <pre className="mt-3 overflow-x-auto rounded-lg bg-white/60 p-3 text-xs text-rose-800">{message}</pre>
     </div>
   );

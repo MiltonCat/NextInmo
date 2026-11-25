@@ -7,6 +7,7 @@ import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import ClientShell from "@/components/ClientShell";
 import GoogleAnalytics from "@/components/GoogleAnalytics";
+import MetaPixel from "@/components/MetaPixel";
 import LuciaProvider from "@/components/LuciaProvider";
 import {
   SITE_URL,
@@ -217,6 +218,8 @@ export default function RootLayout({ children }) {
         <Analytics />
         {/* Google Analytics: excluye /admin y los dispositivos con "no contarme". */}
         <GoogleAnalytics />
+        {/* Meta Pixel: solo si NEXT_PUBLIC_META_PIXEL_ID está configurado. */}
+        <MetaPixel />
       </body>
     </html>
   );
