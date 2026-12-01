@@ -111,7 +111,7 @@ export default function Hero() {
               href="/vender"
               className="inline-flex min-h-12 items-center justify-center rounded-full border border-white/35 bg-white/10 px-6 text-sm font-bold text-white backdrop-blur-sm transition hover:border-white/60 hover:bg-white/18 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
             >
-              Quiero vender o tasar
+              Quiero vender o alquilar la mía
             </Link>
           </div>
 

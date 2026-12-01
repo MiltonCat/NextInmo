@@ -19,13 +19,13 @@ test("la interpretación conserva tasación, objetivo y fecha sin confundir medi
   assert.match(bloque.alcance, /no comparables individuales/);
 });
 
-test("asesora sobre ahorros con inversión, mercado, tasación sin cargo y blog aunque falle el índice", async () => {
+test("asesora sobre ahorros con inversión, mercado, venta y blog aunque falle el índice", async () => {
   const original = globalThis.fetch;
   globalThis.fetch = async () => { throw new Error("Índice de prueba sin conexión"); };
   try {
     const result = await buildLuciaKnowledge("Tengo ahorros y quiero invertir, qué rentabilidad hay");
     const context = JSON.parse(result.context);
-    for (const topic of ["inversion_publicada", "mercado", "tasacion_sin_cargo", "blog"]) {
+    for (const topic of ["inversion_publicada", "mercado", "tasacion_fuera_del_sitio", "blog"]) {
       assert.ok(context.snippets.some((item) => item.topic === topic), topic);
     }
     // 01/12/2026: /inversiones, /tasacion y /precio-m2 salieron del sitio.

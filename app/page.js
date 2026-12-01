@@ -147,8 +147,8 @@ export default async function Home() {
                 href: "/vender",
                 number: "03",
                 title: "Quiero vender o alquilar la mía",
-                description: "Pedí una tasación sin cargo hecha por nosotros y te acompañamos hasta la escritura o el contrato.",
-                action: "Pedir tasación sin cargo",
+                description: "Publicala con nosotros sin costo y te acompañamos hasta la escritura o el contrato.",
+                action: "Publicar mi propiedad",
               },
             ].map((option) => (
               <TrackedLink
@@ -317,7 +317,7 @@ export default async function Home() {
             </h2>
             <p className="text-gray-500 text-sm max-w-xl mx-auto">
               Algunas de las ventas gestionadas por Catalán Propiedades. Cada operación se cerró
-              con tasación basada en datos y acompañamiento hasta la escritura.
+              con un precio basado en datos y acompañamiento hasta la escritura.
             </p>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -394,14 +394,11 @@ export default async function Home() {
             <div>
               <p className="text-rose-200 text-xs font-bold tracking-widest uppercase mb-3">Propietarios</p>
               <h3 className="text-2xl font-black text-white mb-3 leading-tight">¿Tenés una propiedad para vender o alquilar?</h3>
-              <p className="text-rose-100 text-sm leading-relaxed">Vendé al precio correcto con datos reales del mercado: tasación gratuita, difusión profesional y acompañamiento hasta la escritura.</p>
+              <p className="text-rose-100 text-sm leading-relaxed">Vendé o alquilá al precio correcto con datos reales del mercado: difusión profesional y acompañamiento hasta la escritura.</p>
             </div>
             <div className="flex flex-wrap gap-3 mt-8">
               <Link href="/vender" className="inline-block bg-white hover:bg-rose-50 text-rose-600 font-semibold px-5 py-2.5 rounded-xl text-sm transition-colors">
                 Quiero vender
-              </Link>
-              <Link href="/vender#tasacion" className="inline-block bg-white/10 hover:bg-white/20 text-white font-semibold px-5 py-2.5 rounded-xl text-sm transition-colors border border-white/20">
-                Pedir tasación sin cargo
               </Link>
             </div>
           </div>

@@ -1,16 +1,15 @@
 import TrackedLink from "@/components/TrackedLink";
 import { canonicalUrl, DEFAULT_OG_IMAGE, WA_URL } from "@/config";
-import TasacionSinCargo from "@/components/TasacionSinCargo";
 import { RELEVADAS_PUBLICO } from "@/lib/mercado";
 
 export const metadata = {
   title: { absolute: "Vendé tu propiedad en San Martín de los Andes" },
   description:
-    "Vendé tu casa, departamento o lote en San Martín de los Andes al precio correcto. Tasación gratuita con datos reales del mercado, difusión en todos los portales y acompañamiento hasta la escritura.",
+    "Vendé tu casa, departamento o lote en San Martín de los Andes al precio correcto. Publicación sin costo, precio definido con datos reales del mercado, difusión en todos los portales y acompañamiento hasta la escritura.",
   openGraph: {
     title: "Vendé tu propiedad en San Martín de los Andes — Catalán Propiedades",
     description:
-      "Tasación gratuita con datos reales, difusión profesional y acompañamiento completo hasta la escritura.",
+      "Publicación sin costo, precio con datos reales, difusión profesional y acompañamiento completo hasta la escritura.",
     url: canonicalUrl("/vender"),
     type: "website",
     images: [
@@ -26,7 +25,7 @@ export const metadata = {
     card: "summary_large_image",
     title: "Vendé tu propiedad en San Martín de los Andes",
     description:
-      "Tasación gratuita con datos reales del mercado y difusión profesional. Catalán Propiedades.",
+      "Publicación sin costo, precio con datos reales del mercado y difusión profesional. Catalán Propiedades.",
     images: [DEFAULT_OG_IMAGE],
   },
   alternates: {
@@ -47,7 +46,7 @@ const faqJsonLd = {
       name: "¿Cuánto cuesta publicar mi propiedad con Catalán Propiedades?",
       acceptedAnswer: {
         "@type": "Answer",
-        text: "Publicar tu propiedad no tiene costo. La tasación inicial, las fotos, la publicación en portales y la difusión están incluidas. Solo se cobra la comisión inmobiliaria habitual cuando la operación se concreta.",
+        text: "Publicar tu propiedad no tiene costo. Las fotos, la publicación en portales y la difusión están incluidas. Solo se cobra la comisión inmobiliaria habitual cuando la operación se concreta.",
       },
     },
     {
@@ -71,7 +70,7 @@ const faqJsonLd = {
       name: "¿Qué necesito para empezar a vender mi propiedad?",
       acceptedAnswer: {
         "@type": "Answer",
-        text: "Solo los datos básicos de la propiedad para la tasación inicial, que podés dejar en el formulario de esta página. Después, Milton te acompaña con la documentación necesaria: título de propiedad, planos y estado de deudas e impuestos, hasta llegar a la escritura con seguridad jurídica.",
+        text: "Solo los datos básicos de la propiedad: escribile a Milton por WhatsApp. Después, Milton te acompaña con la documentación necesaria: título de propiedad, planos y estado de deudas e impuestos, hasta llegar a la escritura con seguridad jurídica.",
       },
     },
   ],
@@ -80,8 +79,8 @@ const faqJsonLd = {
 const PASOS = [
   {
     numero: "01",
-    titulo: "Tasación con datos",
-    desc: "Milton tasa tu propiedad con comparables reales del mercado local. Sin cargo y sin compromiso.",
+    titulo: "Precio con datos",
+    desc: "Definimos el valor de publicación con comparables reales del mercado local.",
   },
   {
     numero: "02",
@@ -141,24 +140,18 @@ export default function VenderPage() {
             Vendé tu propiedad en San Martín de los Andes al precio correcto
           </h1>
           <p className="text-gray-500 text-sm md:text-base leading-relaxed max-w-xl mb-6">
-            Una propiedad mal tasada se queda meses sin consultas. Acá el precio se define
+            Una propiedad con el precio fuera de mercado se queda meses sin consultas. Acá el precio se define
             con datos reales del mercado local, y la venta se acompaña de punta a punta:
-            desde la tasación hasta la escritura.
+            desde el precio hasta la escritura.
           </p>
           <div className="flex flex-col sm:flex-row gap-3">
-            <a
-              href="#tasacion"
-              className="inline-flex items-center justify-center gap-2 bg-rose-600 hover:bg-rose-500 text-white font-semibold px-6 py-3 rounded-full text-sm transition-colors"
-            >
-              Pedir tasación sin cargo
-            </a>
             <TrackedLink
               event="whatsapp_click"
               eventParams={{ location: "vender_hero" }}
               href={WA_VENDER_URL}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center justify-center gap-2 bg-white border border-gray-300 hover:border-gray-400 text-gray-800 font-semibold px-6 py-3 rounded-full text-sm transition-colors"
+              className="inline-flex items-center justify-center gap-2 bg-rose-600 hover:bg-rose-500 text-white font-semibold px-6 py-3 rounded-full text-sm transition-colors"
             >
               Hablar con Milton por WhatsApp
             </TrackedLink>
@@ -167,17 +160,6 @@ export default function VenderPage() {
       </section>
 
       <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-10 md:py-14">
-
-        {/* Tasación sin cargo — el formulario es lo primero que ve el propietario */}
-        <section id="tasacion" className="scroll-mt-28 mb-14 p-5 sm:p-7 rounded-2xl border border-gray-200 shadow-[0_12px_40px_rgba(15,23,42,0.08)]">
-          <h2 className="text-2xl md:text-3xl font-black text-gray-900 mb-2">
-            Tasación sin cargo
-          </h2>
-          <p className="text-gray-500 text-sm md:text-base mb-6">
-            Dejanos cuatro datos y Milton la tasa personalmente, para venta o alquiler.
-          </p>
-          <TasacionSinCargo />
-        </section>
 
         {/* Cómo trabajamos */}
         <h2 className="text-2xl md:text-3xl font-black text-gray-900 mb-2">
@@ -239,23 +221,17 @@ export default function VenderPage() {
             ¿Listo para vender?
           </h2>
           <p className="text-gray-500 text-sm md:text-base mb-6 max-w-md mx-auto">
-            Empezá con una tasación gratuita o escribile directo a Milton.
+            Escribile directo a Milton.
             Sin compromiso y con respuesta rápida.
           </p>
           <div className="flex flex-col sm:flex-row gap-3 justify-center">
-            <a
-              href="#tasacion"
-              className="inline-flex items-center justify-center bg-rose-600 hover:bg-rose-500 text-white font-semibold px-6 py-3 rounded-full text-sm transition-colors"
-            >
-              Pedir tasación sin cargo
-            </a>
             <TrackedLink
               event="whatsapp_click"
               eventParams={{ location: "vender_footer" }}
               href={WA_VENDER_URL}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center justify-center bg-white border border-gray-300 hover:border-gray-400 text-gray-800 font-semibold px-6 py-3 rounded-full text-sm transition-colors"
+              className="inline-flex items-center justify-center bg-rose-600 hover:bg-rose-500 text-white font-semibold px-6 py-3 rounded-full text-sm transition-colors"
             >
               Escribir por WhatsApp
             </TrackedLink>

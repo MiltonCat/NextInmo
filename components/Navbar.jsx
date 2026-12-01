@@ -203,10 +203,10 @@ export default function Navbar() {
             </Link>
 
             {/* CTA */}
-            <Link href="/vender#tasacion"
+            <Link href="/vender"
               className="hidden sm:inline-flex items-center bg-rose-600 hover:bg-rose-500 text-white font-semibold px-4 py-2 rounded-full text-sm transition-colors shadow-sm whitespace-nowrap"
             >
-              Tasación sin cargo
+              Publicar mi propiedad
             </Link>
 
             {/* Hamburguesa */}
@@ -265,10 +265,10 @@ export default function Navbar() {
                     </Link>
                   </div>
                   <div className="border-t border-gray-100 p-3">
-                    <Link href="/vender#tasacion"
+                    <Link href="/vender"
                       className="flex items-center justify-center w-full bg-rose-600 hover:bg-rose-500 text-white font-semibold px-4 py-2.5 rounded-xl text-sm transition-colors"
                     >
-                      Tasación sin cargo
+                      Publicar mi propiedad
                     </Link>
                   </div>
                   <div className="border-t border-gray-100">

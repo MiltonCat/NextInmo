@@ -137,13 +137,13 @@ function PropertiesContent({ properties = [], tipoFiltro, tipoLabel }) {
                 una caja blanca con borde: el color queda para el texto del
                 enlace, que es lo único en lo que hay que hacer clic. */}
             <Link
-              href="/vender#tasacion"
+              href="/vender"
               className="group rounded-2xl border border-gray-200 p-5 lg:w-[320px] transition-colors hover:border-gray-400"
             >
               <p className="text-xs font-semibold text-gray-500 mb-1">¿Tenés una propiedad?</p>
-              <p className="text-sm font-semibold text-gray-900 leading-snug">Tasación sin cargo para venderla o alquilarla</p>
+              <p className="text-sm font-semibold text-gray-900 leading-snug">Publicala con nosotros para venderla o alquilarla</p>
               <span className="inline-flex items-center gap-1.5 mt-3 text-xs font-semibold text-rose-600">
-                Pedir tasación
+                Publicar mi propiedad
                 <svg xmlns="http://www.w3.org/2000/svg" className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
                   <path strokeLinecap="round" strokeLinejoin="round" d="M17 8l4 4m0 0l-4 4m4-4H3" />
                 </svg>

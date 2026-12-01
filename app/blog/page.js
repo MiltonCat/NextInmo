@@ -128,7 +128,7 @@ export default function BlogPage() {
                 Casas, departamentos y lotes en San Martín de los Andes
               </h2>
               <p className="text-rose-100 text-sm leading-relaxed">
-                El catálogo actualizado, o la tasación sin cargo si querés vender la tuya.
+                El catálogo actualizado, o publicá la tuya con nosotros.
               </p>
             </div>
             <div className="flex flex-wrap gap-3 mt-8">
@@ -136,7 +136,7 @@ export default function BlogPage() {
                 Ver propiedades
               </Link>
               <Link href="/vender" className="bg-white/10 hover:bg-white/20 text-white font-semibold px-5 py-2.5 rounded-xl text-sm transition-colors border border-white/20">
-                Tasación sin cargo
+                Publicar mi propiedad
               </Link>
             </div>
           </div>

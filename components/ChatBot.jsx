@@ -426,7 +426,7 @@ const RECURSOS = {
   vender: {
     href: "/vender/",
     titulo: "Vender o alquilar tu propiedad",
-    detalle: "Tasación sin cargo hecha por Milton y cómo trabajamos la venta.",
+    detalle: "Cómo trabajamos la venta y el alquiler, y cómo publicar con nosotros.",
   },
   alquileres: {
     href: "/alquileres/",
@@ -465,7 +465,7 @@ const STEPS = {
   guia_vender: {
     text: "¿Por dónde querés arrancar?",
     options: [
-      { label: "Cuánto vale mi propiedad", comentario: "La tasación la hace Milton personalmente y sin cargo. Dejás cuatro datos acá y te escribe.", recursos: ["vender"], next: "guia_vender" },
+      { label: "Cuánto vale mi propiedad", comentario: "Por ahora no tasamos desde la web. Escribile a Milton y lo ven juntos; acá está cómo trabajamos la venta.", recursos: ["vender"], next: "guia_vender" },
       { label: "Quiero publicar con ustedes", comentario: "Acá está cómo trabajamos la venta.", recursos: ["vender"], next: "guia_vender" },
       { label: "Quién revisa los papeles", comentario: "Carolina Godoy, socia y abogada matriculada del equipo. Ella redacta y revisa el boleto de reserva y el contrato de compraventa, y controla la documentación. Podés llamarla al 2944-630649.", recursos: ["nosotros"], next: "guia_vender" },
       { label: "Que me contacte Milton", icono: "whatsapp", next: "whatsapp" },
@@ -1506,12 +1506,12 @@ export default function ChatBot() {
 
   const handleText = (text) => {
     // 01/12/2026: el tasador salió del sitio hasta que el motor de m² Patagonia
-    // se pueda integrar. Lucía deriva a la tasación sin cargo de /vender.
+    // se pueda integrar, y el sitio no ofrece tasaciones. Lucía deriva a /vender.
     if (!TASADOR_EN_CHAT && pideTasacion(text)) {
       registrarSombra(text, "tasador_derivado");
       cancelPending();
       setTyping(false);
-      setMessages((prev) => [...prev, { role: "user", text }, { role: "bot", text: "La tasación la hace Milton personalmente y sin cargo, para venta o alquiler. Dejá cuatro datos acá y te escribe:", recursos: [RECURSOS.vender] }]);
+      setMessages((prev) => [...prev, { role: "user", text }, { role: "bot", text: "Por ahora no hacemos tasaciones desde la web. Si querés vender o alquilar la tuya, escribile a Milton y lo ven juntos. Acá está cómo trabajamos:", recursos: [RECURSOS.vender] }]);
       return;
     }
     if (TASADOR_EN_CHAT && pideTasacion(text)) {
