@@ -4,7 +4,6 @@ import Hero from "@/components/Hero";
 import PropertyCard from "@/components/PropertyCard";
 import SuscripcionForm from "@/components/SuscripcionForm";
 import TrackedLink from "@/components/TrackedLink";
-import LuciaHomePrompt from "@/components/LuciaHomePrompt";
 import { RELEVADAS_PUBLICO } from "@/lib/mercado";
 import { getProperties } from "@/lib/properties";
 
@@ -71,8 +70,6 @@ export default async function Home() {
   return (
     <div>
       <Hero />
-
-      <LuciaHomePrompt />
 
       {/* Después de la orientación inicial, el catálogo aporta opciones reales
           y mantiene la acción de menor fricción a un scroll de distancia. */}
