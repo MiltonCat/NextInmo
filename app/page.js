@@ -1,7 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import Hero from "@/components/Hero";
-import PropertyCard from "@/components/PropertyCard";
+import CarruselHome, { itemDePropiedad } from "@/components/CarruselHome";
 import SuscripcionForm from "@/components/SuscripcionForm";
 import TrackedLink from "@/components/TrackedLink";
 import { RELEVADAS_PUBLICO } from "@/lib/mercado";
@@ -61,47 +61,40 @@ export default async function Home() {
     !property.noDisponible &&
     property.status !== "no_disponible"
   );
-  // 01/12/2026: con pocas propiedades, la home muestra TODO lo disponible
-  // (hasta 9) en el orden editorial, en vez de una vitrina de tres. El catálogo
-  // es lo que la gente vino a ver: en GA4 las fichas suman casi la mitad de las
-  // vistas del sitio.
-  const featuredProperties = disponibles.slice(0, 9);
+  // 01/12/2026: la home muestra el catálogo en filas horizontales de tarjetas
+  // chicas (estilo "Destinos para vos" de Airbnb): tipos, venta y alquiler.
+  // Entran 5–6 por pantalla y todo lo disponible queda a un deslizamiento.
+  const enAlquiler = disponibles.filter((p) => p.modalidad === "alquiler_permanente");
+  const enVenta = disponibles.filter((p) =>
+    p.modalidad !== "alquiler_permanente" && (p.operation === "venta" || p.operation === "ambas")
+  );
+  const TIPOS_HOME = [
+    { slug: "casas", label: "Casas", tipos: ["Casa"] },
+    { slug: "departamentos", label: "Departamentos", tipos: ["Departamento", "Monoambiente"] },
+    { slug: "cabanas", label: "Cabañas", tipos: ["Cabaña", "Cabañas"] },
+    { slug: "lotes", label: "Lotes", tipos: ["Lote"] },
+    { slug: "ph", label: "PH", tipos: ["PH"] },
+  ];
+  const itemsTipos = TIPOS_HOME.map((t) => {
+    const deEseTipo = disponibles.filter((p) => t.tipos.includes(p.type));
+    if (!deEseTipo.length) return null;
+    return {
+      key: t.slug,
+      href: `/propiedades/${t.slug}`,
+      image: deEseTipo[0].image,
+      titulo: t.label,
+      subtitulo: deEseTipo.length === 1 ? "1 disponible" : `${deEseTipo.length} disponibles`,
+    };
+  }).filter(Boolean);
 
   return (
     <div>
       <Hero />
 
-      {/* Después de la orientación inicial, el catálogo aporta opciones reales
-          y mantiene la acción de menor fricción a un scroll de distancia. */}
-      <section className="bg-white">
-        <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 sm:py-16 lg:px-8">
-          <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-            <div>
-              <p className="mb-2 text-xs font-bold uppercase tracking-widest text-rose-600">
-                Venta y alquiler permanente
-              </p>
-              <h2 className="text-2xl font-black leading-tight text-gray-900 sm:text-3xl">
-                Propiedades disponibles
-              </h2>
-              <p className="mt-2 max-w-xl text-sm leading-relaxed text-gray-500 sm:text-base">
-                Oportunidades revisadas por nuestro equipo en San Martín de los Andes.
-              </p>
-            </div>
-            <Link
-              href="/propiedades"
-              className="inline-flex items-center gap-2 text-sm font-bold text-rose-600 transition-colors hover:text-rose-500"
-            >
-              Ver todas las propiedades <span aria-hidden="true">→</span>
-            </Link>
-          </div>
-
-          <div className="grid grid-cols-1 gap-8 md:grid-cols-3">
-            {featuredProperties.map((property) => (
-              <PropertyCard key={property.id} property={property} />
-            ))}
-          </div>
-        </div>
-      </section>
+      <CarruselHome titulo="Buscá por tipo" items={itemsTipos} chico />
+      <CarruselHome titulo="En venta" verTodoHref="/propiedades" items={enVenta.map(itemDePropiedad)} />
+      <CarruselHome titulo="Alquileres permanentes" verTodoHref="/alquileres" items={enAlquiler.map(itemDePropiedad)} />
+      <div className="pb-10" />
 
       {/* Entrada guiada: orienta cada visita hacia el recorrido que necesita. */}
       <section className="border-b border-gray-100 bg-slate-50">
