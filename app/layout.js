@@ -1,5 +1,4 @@
 import "./globals.css";
-import Script from "next/script";
 import { Figtree } from "next/font/google";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import { Analytics } from "@vercel/analytics/next";
@@ -183,9 +182,12 @@ export default function RootLayout({ children }) {
   return (
     <html lang="es-AR">
       <head>
-        <Script id="ga-guard" strategy="beforeInteractive">
-          {gaGuardScript}
-        </Script>
+        {/* Script inline común y no <Script strategy="beforeInteractive">: con
+            Next 16 / React 19 ese componente vuelve a dibujar el <script> en el
+            cliente y en desarrollo tira "Encountered a script tag while
+            rendering React component". Inline en el <head> corre igual de
+            síncrono, antes de gtag.js, que es lo único que este guard necesita. */}
+        <script id="ga-guard" dangerouslySetInnerHTML={{ __html: gaGuardScript }} />
         <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=catalan-brand-v3" id="favicon" />
         <link rel="shortcut icon" type="image/svg+xml" href="/favicon.svg?v=catalan-brand-v3" />
         {/* Acá NO va un <link rel="canonical">. Este layout envuelve todas las
