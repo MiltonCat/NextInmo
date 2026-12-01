@@ -2,7 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import Hero from "@/components/Hero";
 import CarruselHome from "@/components/CarruselHome";
-import { itemDePropiedad } from "@/lib/itemsHome";
+import PropertyCard from "@/components/PropertyCard";
 import { VISITANTES_PERIODO, PERIODO_TEXTO, DATO_FUENTE } from "@/lib/demandaSitio";
 import SuscripcionForm from "@/components/SuscripcionForm";
 import TrackedLink from "@/components/TrackedLink";
@@ -94,8 +94,18 @@ export default async function Home() {
       <Hero />
 
       <CarruselHome titulo="Esto es para vos" items={itemsTipos} chico />
-      <CarruselHome titulo="Oportunidades en venta" verTodoHref="/propiedades" items={enVenta.map(itemDePropiedad)} tuPropiedad="¿Querés vender?" />
-      <CarruselHome titulo="Para alquilar ya" verTodoHref="/alquileres" items={enAlquiler.map(itemDePropiedad)} tuPropiedad="¿Tenés para alquilar?" />
+      <GrillaHome
+        titulo="Oportunidades en venta"
+        verTodoHref="/propiedades"
+        propiedades={enVenta}
+        tuPropiedad="¿Querés vender la tuya?"
+      />
+      <GrillaHome
+        titulo="Para alquilar ya"
+        verTodoHref="/alquileres"
+        propiedades={enAlquiler}
+        tuPropiedad="¿Tenés una para alquilar?"
+      />
 
       {/* Franja para propietarios (01/12/2026): la demanda real del sitio contra
           lo que hay publicado. Los dos números son verdaderos: el de visitas
@@ -446,5 +456,36 @@ export default async function Home() {
         </div>
       </section>
     </div>
+  );
+}
+
+// Grilla fija del catálogo (como estaba antes del 01/12/2026, con PropertyCard),
+// con el título de urgencia y una última celda que le habla al propietario.
+function GrillaHome({ titulo, verTodoHref, propiedades, tuPropiedad }) {
+  if (!propiedades.length) return null;
+  return (
+    <section className="mx-auto max-w-7xl px-4 pt-12 sm:px-6 lg:px-8">
+      <div className="mb-6 flex items-end justify-between gap-4">
+        <h2 className="text-2xl font-black leading-tight text-gray-900 sm:text-3xl">{titulo}</h2>
+        <Link href={verTodoHref} className="inline-flex items-center gap-2 text-sm font-bold text-rose-600 transition-colors hover:text-rose-500">
+          Ver todas <span aria-hidden="true">→</span>
+        </Link>
+      </div>
+      <div className="grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-3">
+        {propiedades.map((property) => (
+          <PropertyCard key={property.id} property={property} />
+        ))}
+        <Link href="/vender" className="group block">
+          <div className="flex aspect-[16/10] flex-col items-center justify-center gap-3 rounded-xl border-2 border-dashed border-rose-300 bg-rose-50/60 p-6 text-center transition group-hover:border-rose-500 group-hover:bg-rose-50">
+            <span className="flex h-12 w-12 items-center justify-center rounded-full bg-rose-600 text-2xl font-bold text-white" aria-hidden="true">+</span>
+            <span className="text-base font-bold text-rose-700">Tu propiedad podría estar acá</span>
+          </div>
+          <div className="pt-3">
+            <p className="text-[15px] font-semibold text-gray-900">{tuPropiedad}</p>
+            <p className="mt-1 text-sm text-gray-500">Publicala sin costo y la ve todo el que entra a buscar.</p>
+          </div>
+        </Link>
+      </div>
+    </section>
   );
 }
