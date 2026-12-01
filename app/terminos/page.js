@@ -171,12 +171,6 @@ export default function TerminosPage() {
           </h3>
           <div className="flex flex-wrap gap-4">
             <Link
-              href="/centro-ayuda"
-              className="px-5 py-2.5 bg-rose-600 text-white font-medium rounded-full hover:bg-rose-500 transition-colors"
-            >
-              Centro de Ayuda
-            </Link>
-            <Link
               href="/contacto"
               className="px-5 py-2.5 border border-gray-300 text-gray-700 font-medium rounded-full hover:bg-gray-50 transition-colors"
             >
@@ -191,7 +185,6 @@ export default function TerminosPage() {
           <div className="flex flex-col md:flex-row justify-between items-center gap-4 text-sm text-gray-500">
             <span>© 2026 Catalan Propiedades. Todos los derechos reservados.</span>
             <div className="flex gap-6">
-              <Link href="/centro-ayuda" className="hover:text-gray-900 transition-colors">Ayuda</Link>
               <Link href="/contacto" className="hover:text-gray-900 transition-colors">Contacto</Link>
             </div>
           </div>

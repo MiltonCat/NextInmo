@@ -8,7 +8,7 @@ import LuciaHomePrompt from "@/components/LuciaHomePrompt";
 import { RELEVADAS_PUBLICO } from "@/lib/mercado";
 import { getProperties } from "@/lib/properties";
 
-import { canonicalUrl, DEFAULT_OG_IMAGE, TASADOR_PATH } from "@/config";
+import { canonicalUrl, DEFAULT_OG_IMAGE } from "@/config";
 
 // Refresca el contenido desde la base cada 5 minutos sin necesidad de redeploy.
 export const revalidate = 300;
@@ -62,27 +62,11 @@ export default async function Home() {
     !property.noDisponible &&
     property.status !== "no_disponible"
   );
-  const alquilerDestacado = disponibles.find(
-    (property) => property.modalidad === "alquiler_permanente"
-  );
-  const esVentaDisponible = (property) =>
-      property.modalidad !== "alquiler_permanente" &&
-      (property.operation === "venta" || property.operation === "ambas");
-  const monoambienteDestacado = disponibles.find(
-    (property) =>
-      esVentaDisponible(property) &&
-      property.type?.toLocaleLowerCase("es-AR") === "monoambiente"
-  );
-  const casaDestacada = disponibles.find(
-    (property) =>
-      esVentaDisponible(property) &&
-      property.type?.toLocaleLowerCase("es-AR") === "casa"
-  );
-  const featuredProperties = [
-    alquilerDestacado,
-    monoambienteDestacado,
-    casaDestacada,
-  ].filter(Boolean);
+  // 01/12/2026: con pocas propiedades, la home muestra TODO lo disponible
+  // (hasta 9) en el orden editorial, en vez de una vitrina de tres. El catálogo
+  // es lo que la gente vino a ver: en GA4 las fichas suman casi la mitad de las
+  // vistas del sitio.
+  const featuredProperties = disponibles.slice(0, 9);
 
   return (
     <div>
@@ -97,10 +81,10 @@ export default async function Home() {
           <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
             <div>
               <p className="mb-2 text-xs font-bold uppercase tracking-widest text-rose-600">
-                Selección Catalán
+                Venta y alquiler permanente
               </p>
               <h2 className="text-2xl font-black leading-tight text-gray-900 sm:text-3xl">
-                Propiedades destacadas
+                Propiedades disponibles
               </h2>
               <p className="mt-2 max-w-xl text-sm leading-relaxed text-gray-500 sm:text-base">
                 Oportunidades revisadas por nuestro equipo en San Martín de los Andes.
@@ -130,14 +114,14 @@ export default async function Home() {
               Empezá por acá
             </p>
             <h2 className="text-2xl font-black leading-tight text-gray-900 sm:text-3xl">
-              Dos caminos, el mismo acompañamiento local
+              Comprar, alquilar o vender
             </h2>
             <p className="mt-3 text-sm leading-relaxed text-gray-500 sm:text-base">
-              Te ayudamos a encontrar tu próxima propiedad o a vender la que ya tenés con una estrategia clara.
+              Te ayudamos a encontrar tu próxima propiedad, a alquilar o a vender la que ya tenés.
             </p>
           </div>
 
-          <div className="mx-auto grid max-w-4xl grid-cols-1 gap-4 sm:grid-cols-2">
+          <div className="mx-auto grid max-w-5xl grid-cols-1 gap-4 sm:grid-cols-3">
             {[
               {
                 event: "home_intent_buy",
@@ -149,13 +133,22 @@ export default async function Home() {
                 action: "Explorar propiedades",
               },
               {
+                event: "home_intent_rent",
+                intent: "rent",
+                href: "/alquileres",
+                number: "02",
+                title: "Quiero alquilar",
+                description: "Alquileres permanentes en San Martín de los Andes, con requisitos y condiciones claras desde el primer contacto.",
+                action: "Ver alquileres",
+              },
+              {
                 event: "home_intent_sell",
                 intent: "sell",
                 href: "/vender",
-                number: "02",
-                title: "Quiero vender o tasar",
-                description: "Conocé el valor estimado de tu propiedad y cómo podemos acompañarte durante toda la venta.",
-                action: "Empezar mi tasación",
+                number: "03",
+                title: "Quiero vender o alquilar la mía",
+                description: "Pedí una tasación sin cargo hecha por nosotros y te acompañamos hasta la escritura o el contrato.",
+                action: "Pedir tasación sin cargo",
               },
             ].map((option) => (
               <TrackedLink
@@ -224,57 +217,6 @@ export default async function Home() {
               </Link>
             </div>
           </div>
-        </div>
-      </section>
-
-      {/* Herramientas: tasador (vendedores) + simulador de crédito (compradores) */}
-      <section className="max-w-7xl mx-auto px-4 pt-10 sm:px-6 lg:px-8">
-        <div className="grid gap-4 lg:grid-cols-2">
-          <TrackedLink
-            event="tasador_click"
-            eventParams={{ source: "home" }}
-            href={TASADOR_PATH}
-            className="group flex flex-col justify-between gap-4 p-5 sm:p-6 rounded-2xl bg-slate-900 transition-colors hover:bg-slate-800"
-          >
-            <div>
-              <p className="text-rose-400 text-[11px] font-bold tracking-widest uppercase mb-1.5">¿Vendés? · Resultado al instante</p>
-              <p className="text-white text-lg font-bold leading-snug mb-1">
-                ¿Cuánto vale tu propiedad? Descubrilo con el tasador predictivo
-              </p>
-              <p className="text-slate-300 text-sm leading-relaxed">
-                Estimación inmediata con un modelo entrenado con datos reales de San Martín de los Andes. Sin dejar datos la primera vez.
-              </p>
-            </div>
-            <span className="inline-flex items-center justify-center gap-2 bg-rose-600 group-hover:bg-rose-500 text-white font-semibold px-5 py-2.5 rounded-full text-sm transition-colors whitespace-nowrap self-start">
-              Tasar al instante
-              <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                <path strokeLinecap="round" strokeLinejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6" />
-              </svg>
-            </span>
-          </TrackedLink>
-
-          <TrackedLink
-            event="simulador_click"
-            eventParams={{ source: "home" }}
-            href="/simulador-credito"
-            className="group flex flex-col justify-between gap-4 p-5 sm:p-6 rounded-2xl bg-white border border-gray-200 shadow-md hover:shadow-lg hover:border-rose-300 transition-all"
-          >
-            <div>
-              <p className="text-rose-600 text-[11px] font-bold tracking-widest uppercase mb-1.5">¿Comprás? · Crédito hipotecario UVA</p>
-              <p className="text-gray-900 text-lg font-bold leading-snug mb-1">
-                ¿Cuánto pagarías por mes? Simulá tu crédito en 30 segundos
-              </p>
-              <p className="text-gray-500 text-sm leading-relaxed">
-                Calculá la cuota inicial, el ingreso mínimo que piden los bancos y cuánto necesitás de anticipo. Gratis, sin registrarte.
-              </p>
-            </div>
-            <span className="inline-flex items-center justify-center gap-2 bg-gray-900 group-hover:bg-gray-800 text-white font-semibold px-5 py-2.5 rounded-full text-sm transition-colors whitespace-nowrap self-start">
-              Simular mi cuota
-              <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                <path strokeLinecap="round" strokeLinejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6" />
-              </svg>
-            </span>
-          </TrackedLink>
         </div>
       </section>
 
@@ -429,43 +371,21 @@ export default async function Home() {
         </div>
       </section>
 
-      {/* Guía de Barrios — link a experiencia-barrio */}
-      <section className="border-t border-gray-100 bg-white">
-        <div className="max-w-7xl mx-auto px-4 py-10 sm:px-6 lg:px-8">
-          <div className="flex flex-col sm:flex-row items-center justify-between gap-6 rounded-2xl bg-gray-50 border border-gray-200 px-8 py-7">
-            <div>
-              <p className="text-xs font-bold tracking-widest uppercase text-rose-600 mb-1">Guía de Barrios</p>
-              <h3 className="text-lg font-black text-gray-900 leading-snug">¿Vivís o viviste en San Martín de los Andes?</h3>
-              <p className="text-gray-500 text-sm mt-1">Tu experiencia local ayuda a otros a elegir mejor dónde comprar o invertir.</p>
-            </div>
-            <Link
-              href="/experiencia-barrio"
-              className="flex-shrink-0 inline-flex items-center gap-2 px-6 py-3 bg-gray-900 hover:bg-gray-800 text-white font-semibold rounded-xl text-sm transition-colors"
-            >
-              Compartir mi barrio
-              <svg xmlns="http://www.w3.org/2000/svg" className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                <path strokeLinecap="round" strokeLinejoin="round" d="M17 8l4 4m0 0l-4 4m4-4H3" />
-              </svg>
-            </Link>
-          </div>
-        </div>
-      </section>
-
       {/* CTA doble — compradores y vendedores */}
       <section className="max-w-7xl mx-auto px-4 py-16 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           <div className="bg-gray-900 rounded-2xl p-8 flex flex-col justify-between">
             <div>
-              <p className="text-gray-400 text-xs font-bold tracking-widest uppercase mb-3">Compradores e inversores</p>
-              <h3 className="text-2xl font-black text-white mb-3 leading-tight">¿Querés comprar o invertir en San Martín de los Andes?</h3>
-              <p className="text-gray-400 text-sm leading-relaxed">Explorá el catálogo de propiedades disponibles o analizá las mejores oportunidades de inversión con datos reales del mercado.</p>
+              <p className="text-gray-400 text-xs font-bold tracking-widest uppercase mb-3">Compradores e inquilinos</p>
+              <h3 className="text-2xl font-black text-white mb-3 leading-tight">¿Buscás dónde vivir en San Martín de los Andes?</h3>
+              <p className="text-gray-400 text-sm leading-relaxed">Mirá las propiedades en venta y los alquileres permanentes disponibles, y escribinos por la que te interese.</p>
             </div>
             <div className="flex flex-wrap gap-3 mt-8">
               <Link href="/propiedades" className="bg-white hover:bg-gray-100 text-gray-900 font-semibold px-5 py-2.5 rounded-xl text-sm transition-colors">
                 Ver propiedades
               </Link>
-              <Link href="/inversiones" className="bg-white/10 hover:bg-white/20 text-white font-semibold px-5 py-2.5 rounded-xl text-sm transition-colors border border-white/20">
-                Analizar inversión
+              <Link href="/alquileres" className="bg-white/10 hover:bg-white/20 text-white font-semibold px-5 py-2.5 rounded-xl text-sm transition-colors border border-white/20">
+                Ver alquileres
               </Link>
             </div>
           </div>
@@ -480,8 +400,8 @@ export default async function Home() {
               <Link href="/vender" className="inline-block bg-white hover:bg-rose-50 text-rose-600 font-semibold px-5 py-2.5 rounded-xl text-sm transition-colors">
                 Quiero vender
               </Link>
-              <Link href="/tasacion" className="inline-block bg-white/10 hover:bg-white/20 text-white font-semibold px-5 py-2.5 rounded-xl text-sm transition-colors border border-white/20">
-                Tasar mi propiedad gratis
+              <Link href="/vender#tasacion" className="inline-block bg-white/10 hover:bg-white/20 text-white font-semibold px-5 py-2.5 rounded-xl text-sm transition-colors border border-white/20">
+                Pedir tasación sin cargo
               </Link>
             </div>
           </div>

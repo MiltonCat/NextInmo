@@ -1,6 +1,6 @@
-import Link from "next/link";
 import TrackedLink from "@/components/TrackedLink";
-import { canonicalUrl, DEFAULT_OG_IMAGE, TASADOR_PATH, WA_URL } from "@/config";
+import { canonicalUrl, DEFAULT_OG_IMAGE, WA_URL } from "@/config";
+import TasacionSinCargo from "@/components/TasacionSinCargo";
 import { RELEVADAS_PUBLICO } from "@/lib/mercado";
 
 export const metadata = {
@@ -71,7 +71,7 @@ const faqJsonLd = {
       name: "¿Qué necesito para empezar a vender mi propiedad?",
       acceptedAnswer: {
         "@type": "Answer",
-        text: "Solo los datos básicos de la propiedad para la tasación inicial. Después, Milton te acompaña con la documentación necesaria: título de propiedad, planos y estado de deudas e impuestos, hasta llegar a la escritura con seguridad jurídica.",
+        text: "Solo los datos básicos de la propiedad para la tasación inicial, que podés dejar en el formulario de esta página. Después, Milton te acompaña con la documentación necesaria: título de propiedad, planos y estado de deudas e impuestos, hasta llegar a la escritura con seguridad jurídica.",
       },
     },
   ],
@@ -81,7 +81,7 @@ const PASOS = [
   {
     numero: "01",
     titulo: "Tasación con datos",
-    desc: "Estimamos el valor real con el modelo predictivo y comparables del mercado local. Gratis y sin compromiso.",
+    desc: "Milton tasa tu propiedad con comparables reales del mercado local. Sin cargo y sin compromiso.",
   },
   {
     numero: "02",
@@ -146,17 +146,12 @@ export default function VenderPage() {
             desde la tasación hasta la escritura.
           </p>
           <div className="flex flex-col sm:flex-row gap-3">
-            <TrackedLink
-              event="tasador_click"
-              eventParams={{ source: "vender_hero" }}
-              href={TASADOR_PATH}
+            <a
+              href="#tasacion"
               className="inline-flex items-center justify-center gap-2 bg-rose-600 hover:bg-rose-500 text-white font-semibold px-6 py-3 rounded-full text-sm transition-colors"
             >
-              Tasar gratis online en 2 minutos
-              <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                <path strokeLinecap="round" strokeLinejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6" />
-              </svg>
-            </TrackedLink>
+              Pedir tasación sin cargo
+            </a>
             <TrackedLink
               event="whatsapp_click"
               eventParams={{ location: "vender_hero" }}
@@ -172,6 +167,17 @@ export default function VenderPage() {
       </section>
 
       <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-10 md:py-14">
+
+        {/* Tasación sin cargo — el formulario es lo primero que ve el propietario */}
+        <section id="tasacion" className="scroll-mt-28 mb-14 p-5 sm:p-7 rounded-2xl border border-gray-200 shadow-[0_12px_40px_rgba(15,23,42,0.08)]">
+          <h2 className="text-2xl md:text-3xl font-black text-gray-900 mb-2">
+            Tasación sin cargo
+          </h2>
+          <p className="text-gray-500 text-sm md:text-base mb-6">
+            Dejanos cuatro datos y Milton la tasa personalmente, para venta o alquiler.
+          </p>
+          <TasacionSinCargo />
+        </section>
 
         {/* Cómo trabajamos */}
         <h2 className="text-2xl md:text-3xl font-black text-gray-900 mb-2">
@@ -209,33 +215,6 @@ export default function VenderPage() {
           ))}
         </div>
 
-        {/* CTA tasador */}
-        <TrackedLink
-          event="tasador_click"
-          eventParams={{ source: "vender_cta" }}
-          href={TASADOR_PATH}
-          className="group flex flex-col sm:flex-row sm:items-center gap-4 p-5 sm:p-6 mb-14 rounded-2xl bg-gradient-to-br from-slate-900 to-slate-800 border border-slate-700 shadow-md hover:shadow-lg transition-shadow"
-        >
-          <div className="flex-1">
-            <p className="text-rose-400 text-[11px] font-bold tracking-widest uppercase mb-1.5">
-              El primer paso · Resultado al instante
-            </p>
-            <p className="text-white text-lg font-bold leading-snug mb-1">
-              Descubrí cuánto vale tu propiedad hoy
-            </p>
-            <p className="text-slate-300 text-sm leading-relaxed">
-              Tasador predictivo entrenado con datos reales de San Martín de los Andes.
-              Estimación inmediata, con el rango y la comparación contra tu barrio.
-            </p>
-          </div>
-          <span className="inline-flex items-center justify-center gap-2 bg-rose-600 group-hover:bg-rose-500 text-white font-semibold px-5 py-2.5 rounded-full text-sm transition-colors whitespace-nowrap flex-shrink-0">
-            Tasar al instante
-            <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-              <path strokeLinecap="round" strokeLinejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6" />
-            </svg>
-          </span>
-        </TrackedLink>
-
         {/* FAQ */}
         <h2 className="text-2xl md:text-3xl font-black text-gray-900 mb-8">
           Preguntas frecuentes
@@ -264,12 +243,12 @@ export default function VenderPage() {
             Sin compromiso y con respuesta rápida.
           </p>
           <div className="flex flex-col sm:flex-row gap-3 justify-center">
-            <Link
-              href="/tasacion"
+            <a
+              href="#tasacion"
               className="inline-flex items-center justify-center bg-rose-600 hover:bg-rose-500 text-white font-semibold px-6 py-3 rounded-full text-sm transition-colors"
             >
-              Pedir tasación gratuita
-            </Link>
+              Pedir tasación sin cargo
+            </a>
             <TrackedLink
               event="whatsapp_click"
               eventParams={{ location: "vender_footer" }}

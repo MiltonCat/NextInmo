@@ -103,19 +103,19 @@ export default function BlogPage() {
         <div className="mt-20 grid grid-cols-1 md:grid-cols-2 gap-6">
           <div className="p-10 bg-gray-900 rounded-3xl flex flex-col justify-between">
             <div>
-              <p className="text-gray-400 text-xs font-bold tracking-widest uppercase mb-3">Guía de Barrios</p>
+              <p className="text-gray-400 text-xs font-bold tracking-widest uppercase mb-3">Alquileres permanentes</p>
               <h2 className="text-2xl font-black text-white mb-3 leading-tight">
-                ¿Cómo es vivir en tu barrio de San Martín?
+                ¿Buscás dónde vivir en San Martín?
               </h2>
               <p className="text-gray-400 text-sm leading-relaxed">
-                Compartí tu experiencia y ayudá a otros a elegir mejor dónde comprar, invertir o mudarse. Anónimo, menos de 5 minutos.
+                Mirá los alquileres permanentes disponibles y escribinos por el que te interese.
               </p>
             </div>
             <Link
-              href="/experiencia-barrio"
+              href="/alquileres"
               className="mt-8 inline-flex items-center gap-2 bg-white hover:bg-gray-100 text-gray-900 font-semibold px-5 py-2.5 rounded-xl text-sm transition-colors self-start"
             >
-              Compartir mi barrio
+              Ver alquileres
               <svg xmlns="http://www.w3.org/2000/svg" className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                 <path strokeLinecap="round" strokeLinejoin="round" d="M17 8l4 4m0 0l-4 4m4-4H3" />
               </svg>
@@ -123,20 +123,20 @@ export default function BlogPage() {
           </div>
           <div className="p-10 bg-rose-600 rounded-3xl flex flex-col justify-between">
             <div>
-              <p className="text-rose-200 text-xs font-bold tracking-widest uppercase mb-3">Más contenido en camino</p>
+              <p className="text-rose-200 text-xs font-bold tracking-widest uppercase mb-3">Propiedades en venta</p>
               <h2 className="text-2xl font-black text-white mb-3 leading-tight">
-                Análisis, guías y tendencias del mercado patagónico
+                Casas, departamentos y lotes en San Martín de los Andes
               </h2>
               <p className="text-rose-100 text-sm leading-relaxed">
-                Evolución del precio del m², guías de compra, oportunidades de inversión y mucho más.
+                El catálogo actualizado, o la tasación sin cargo si querés vender la tuya.
               </p>
             </div>
             <div className="flex flex-wrap gap-3 mt-8">
-              <Link href="/inversiones" className="bg-white hover:bg-rose-50 text-rose-600 font-semibold px-5 py-2.5 rounded-xl text-sm transition-colors">
-                Ver análisis de mercado
+              <Link href="/propiedades" className="bg-white hover:bg-rose-50 text-rose-600 font-semibold px-5 py-2.5 rounded-xl text-sm transition-colors">
+                Ver propiedades
               </Link>
-              <Link href="/precio-m2" className="bg-white/10 hover:bg-white/20 text-white font-semibold px-5 py-2.5 rounded-xl text-sm transition-colors border border-white/20">
-                Precio del m²
+              <Link href="/vender" className="bg-white/10 hover:bg-white/20 text-white font-semibold px-5 py-2.5 rounded-xl text-sm transition-colors border border-white/20">
+                Tasación sin cargo
               </Link>
             </div>
           </div>

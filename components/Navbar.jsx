@@ -5,25 +5,18 @@ import { useState, useEffect, useRef } from "react";
 import { useFavorites } from "@/hooks/useFavorites";
 import { usePerfilVisitante } from "@/hooks/usePerfilVisitante";
 
+// 01/12/2026: el sitio se redujo a venta y alquiler. Salieron Invertir y
+// Desarrollos (en 90 días, 27 y 29 usuarios); entra Vender, que es la puerta
+// del propietario y de donde sale el catálogo.
 const TABS = [
   { href: "/propiedades", label: "Comprar",  icon: <TabBuyIcon /> },
   { href: "/alquileres",  label: "Alquilar", icon: <TabKeyIcon /> },
-  { href: "/inversiones", label: "Invertir", icon: <TabChartIcon /> },
-  // Cuarta pestaña, y por eso la única con `desdeLg`: entre 768 y 1023 px la
-  // barra de escritorio no da para cuatro más el botón de tasar, que empezaba
-  // a cortarse contra el borde. Ahí Desarrollos se sigue alcanzando desde el
-  // menú, y en el celular está siempre en la barra de abajo.
-  { href: "/desarrollos", label: "Desarrollos", icon: <TabBuildingIcon />, desdeLg: true },
+  { href: "/vender",      label: "Vender",   icon: <TabSellIcon /> },
 ];
 
 const SECONDARY_LINKS = [
-  { href: "/vender",             label: "Vender" },
-  { href: "/nosotros",           label: "Nosotros" },
-  { href: "/contacto",           label: "Contacto" },
-  { href: "/precio-m2",          label: "Precio del m²" },
-  { href: "/barrios",            label: "Barrios" },
-  { href: "/blog",               label: "Blog" },
-  { href: "/experiencia-barrio", label: "Compartí tu barrio" },
+  { href: "/nosotros",  label: "Nosotros" },
+  { href: "/contacto",  label: "Contacto" },
 ];
 
 // Un ícono de línea por tipo, en vez del emoji con degradado de color que
@@ -210,10 +203,10 @@ export default function Navbar() {
             </Link>
 
             {/* CTA */}
-            <Link href="/tasacion"
+            <Link href="/vender#tasacion"
               className="hidden sm:inline-flex items-center bg-rose-600 hover:bg-rose-500 text-white font-semibold px-4 py-2 rounded-full text-sm transition-colors shadow-sm whitespace-nowrap"
             >
-              Tasar mi propiedad
+              Tasación sin cargo
             </Link>
 
             {/* Hamburguesa */}
@@ -272,10 +265,10 @@ export default function Navbar() {
                     </Link>
                   </div>
                   <div className="border-t border-gray-100 p-3">
-                    <Link href="/tasacion"
+                    <Link href="/vender#tasacion"
                       className="flex items-center justify-center w-full bg-rose-600 hover:bg-rose-500 text-white font-semibold px-4 py-2.5 rounded-xl text-sm transition-colors"
                     >
-                      Tasar mi propiedad
+                      Tasación sin cargo
                     </Link>
                   </div>
                   <div className="border-t border-gray-100">
@@ -402,7 +395,7 @@ export default function Navbar() {
       />
     ))}
     <nav className="md:hidden fixed bottom-0 left-0 right-0 z-50 border-t border-gray-200 bg-white/95 backdrop-blur supports-[backdrop-filter]:bg-white/85">
-      <div className="grid grid-cols-5 px-1 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-1.5">
+      <div className="grid grid-cols-4 px-1 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-1.5">
         {TABS.map(({ href, label, icon }) => {
           const active = pathname.startsWith(href);
           return (
@@ -531,6 +524,14 @@ function TabKeyIcon() {
   return (
     <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}>
       <path strokeLinecap="round" strokeLinejoin="round" d="M15.75 5.25a3 3 0 013 3m3 0a6 6 0 01-7.029 5.912c-.563-.097-1.159.026-1.563.43L10.5 17.25H8.25v2.25H6v2.25H2.25v-2.818c0-.597.237-1.17.659-1.591l6.499-6.499c.404-.404.527-1 .43-1.563A6 6 0 1121.75 8.25z" />
+    </svg>
+  );
+}
+function TabSellIcon() {
+  return (
+    <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}>
+      <path strokeLinecap="round" strokeLinejoin="round" d="M9.568 3H5.25A2.25 2.25 0 003 5.25v4.318c0 .597.237 1.17.659 1.591l9.581 9.581c.699.699 1.78.872 2.607.33a18.095 18.095 0 005.223-5.223c.542-.827.369-1.908-.33-2.607L11.16 3.66A2.25 2.25 0 009.568 3z" />
+      <path strokeLinecap="round" strokeLinejoin="round" d="M6 6h.008v.008H6V6z" />
     </svg>
   );
 }

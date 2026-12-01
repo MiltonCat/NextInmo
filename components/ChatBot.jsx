@@ -354,32 +354,17 @@ function contextualGreeting(pathname = "/") {
   if (path.startsWith("/blog/")) {
     return [SOY, "Si la nota te dejó con alguna duda, Milton te la contesta. ¿Con qué te ayudo?"];
   }
-  if (path.startsWith("/inversiones")) {
-    return [SOY, "¿Estás mirando para invertir? Contame qué tenés en mente y vemos qué hay disponible."];
-  }
-  if (path.startsWith("/tasacion") || path.startsWith("/vender")) {
-    return [SOY, "Si estás pensando en vender, Milton te da una asesoría sin cargo. ¿Arrancamos por ahí?"];
-  }
-  if (path.startsWith("/precio-m2")) {
-    return [SOY, "¿Querés que veamos qué hay publicado en la zona que estabas mirando?"];
-  }
-  if (path.startsWith("/simulador-credito")) {
-    return [SOY, "¿Vemos qué propiedades entran en el presupuesto que te da el crédito?"];
+  if (path.startsWith("/vender")) {
+    return [SOY, "Si estás pensando en vender o alquilar la tuya, Milton la tasa sin cargo. ¿Arrancamos por ahí?"];
   }
   if (path.startsWith("/favoritos")) {
     return [SOY, "¿Querés que Milton te ayude a comparar las que guardaste?"];
-  }
-  if (path.startsWith("/desarrollos")) {
-    return [SOY, "Los emprendimientos los comercializamos nosotros. ¿Con qué te ayudo?"];
   }
   if (segmentos[0] === "propiedades" && segmentos.length > 1) {
     return [SOY, "Si querés te busco otras parecidas a esta. ¿O necesitás otra cosa?"];
   }
   if (path.startsWith("/propiedades") || path.startsWith("/alquileres")) {
     return [SOY, "Te ayudo a filtrar entre todo lo que hay publicado. ¿Arrancamos?"];
-  }
-  if (path.startsWith("/centro-ayuda")) {
-    return [SOY, "Si quedó algo sin responder ahí, lo vemos por acá. ¿Qué necesitás?"];
   }
   return [
     "¡Hola! Soy Lucía, la asistente de Catalán Propiedades.",
@@ -429,60 +414,24 @@ function textoClimaDias(dias) {
 // Las secciones del sitio a las que Lucía puede derivar. Cada texto sale de lo
 // que esa página realmente hace: si se agrega una sección nueva, se agrega acá,
 // y si una se da de baja hay que sacarla o Lucía manda a un 404.
+// 01/12/2026: salieron tasación online, precio del m², simulador, inversiones,
+// barrios, opiniones de vecinos, desarrollos y centro de ayuda (el sitio se
+// redujo a venta y alquiler; ver redirects en next.config.mjs).
+// El tasador dentro del chat (LuciaTasador) queda apagado mientras el tasador
+// esté fuera del sitio. Para volver a prenderlo: true, y devolver la entrada
+// `tasacion` a RECURSOS.
+const TASADOR_EN_CHAT = false;
+
 const RECURSOS = {
-  tasacion: {
-    href: "/tasacion/",
-    titulo: "Tasación online",
-    detalle: "Cargás los datos de tu propiedad y te da un valor estimado.",
-  },
   vender: {
     href: "/vender/",
-    titulo: "Vender tu propiedad",
-    detalle: "Cómo trabajamos la venta y qué hace falta para publicar.",
-  },
-  precio: {
-    href: "/precio-m2/",
-    titulo: "Precio del m² por barrio",
-    detalle: "Cuánto vale el metro en cada zona, actualizado a 2026.",
-  },
-  credito: {
-    href: "/simulador-credito/",
-    titulo: "Simulador de crédito UVA",
-    detalle: "Para hacerte una idea del presupuesto con el que contás.",
-  },
-  inversion: {
-    href: "/inversiones/",
-    titulo: "Invertir en San Martín",
-    detalle: "Rentabilidad por zona, calculadora de retorno y comparaciones.",
-  },
-  barrios: {
-    href: "/barrios/",
-    titulo: "Guía de barrios",
-    detalle: "Precio del m², servicios y acceso en invierno, barrio por barrio.",
-  },
-  // SIN USO desde el 01/09/2026: Milton pidió sacar las opiniones de vecinos de
-  // Lucía. La sección /experiencia-barrio/ sigue viva en el sitio; lo que se
-  // quitó son las derivaciones del chat. Se deja la entrada acá para que vuelva
-  // agregando `recursos: ["vecinos"]` a una opción, sin reescribir el detalle.
-  vecinos: {
-    href: "/experiencia-barrio/",
-    titulo: "Opiniones de vecinos",
-    detalle: "Cómo es vivir en cada barrio, contado por los que viven ahí.",
-  },
-  desarrollos: {
-    href: "/desarrollos/",
-    titulo: "Desarrollos",
-    detalle: "Emprendimientos en pozo, en obra y terminados, con plan de cuotas.",
+    titulo: "Vender o alquilar tu propiedad",
+    detalle: "Tasación sin cargo hecha por Milton y cómo trabajamos la venta.",
   },
   alquileres: {
     href: "/alquileres/",
     titulo: "Alquileres permanentes",
     detalle: "Lo que hay publicado para alquilar todo el año.",
-  },
-  ayuda: {
-    href: "/centro-ayuda/",
-    titulo: "Centro de ayuda",
-    detalle: "El proceso de compra en Neuquén, los papeles, los impuestos y los gastos.",
   },
   nosotros: {
     href: "/nosotros/",
@@ -516,8 +465,7 @@ const STEPS = {
   guia_vender: {
     text: "¿Por dónde querés arrancar?",
     options: [
-      { label: "Cuánto vale mi propiedad", comentario: "Te dejo el tasador. Es gratis y no hace falta que dejes datos para verlo.", recursos: ["tasacion"], next: "guia_vender" },
-      { label: "Cómo es el proceso y qué gastos tiene", comentario: "Esto está explicado en el centro de ayuda, con los porcentajes de Neuquén.", recursos: ["ayuda"], next: "guia_vender" },
+      { label: "Cuánto vale mi propiedad", comentario: "La tasación la hace Milton personalmente y sin cargo. Dejás cuatro datos acá y te escribe.", recursos: ["vender"], next: "guia_vender" },
       { label: "Quiero publicar con ustedes", comentario: "Acá está cómo trabajamos la venta.", recursos: ["vender"], next: "guia_vender" },
       { label: "Quién revisa los papeles", comentario: "Carolina Godoy, socia y abogada matriculada del equipo. Ella redacta y revisa el boleto de reserva y el contrato de compraventa, y controla la documentación. Podés llamarla al 2944-630649.", recursos: ["nosotros"], next: "guia_vender" },
       { label: "Que me contacte Milton", icono: "whatsapp", next: "whatsapp" },
@@ -579,7 +527,6 @@ const STEPS = {
     text: "¿Qué querés saber de San Martín?",
     options: [
       { label: "Cómo está el clima ahora", icono: "clima", next: "clima" },
-      { label: "Cómo es cada barrio", comentario: "Acá está cada zona con lo que la caracteriza, los servicios y las distancias.", recursos: ["barrios"], next: "menu_vivir" },
       { label: "Ver qué hay publicado", icono: "buscar", reinicia: true, next: "ask_goal" },
       { label: "Hablar con Milton", icono: "whatsapp", next: "whatsapp" },
       { label: "Volver al inicio", icono: "reiniciar", next: "welcome" },
@@ -589,10 +536,6 @@ const STEPS = {
   menu_info: {
     text: "¿Qué te interesa mirar?",
     options: [
-      { label: "Cuánto vale el m² por barrio", comentario: "Este es el número que más se consulta. Está abierto por zona.", recursos: ["precio"], next: "menu_info" },
-      { label: "Con cuánto podría contar", comentario: "El simulador de crédito UVA te ayuda a ponerle un número al presupuesto.", recursos: ["credito"], next: "menu_info" },
-      { label: "Si conviene invertir acá", comentario: "Acá está el análisis con la rentabilidad por zona y la calculadora de retorno.", recursos: ["inversion"], next: "menu_info" },
-      { label: "En qué barrio me conviene", comentario: "Acá está cada zona con los datos: precio del m², servicios y cómo se accede en invierno.", recursos: ["barrios"], next: "menu_info" },
       { label: "Cómo viene el mercado", comentario: "En el blog vamos siguiendo el crédito y los movimientos del rubro.", recursos: ["blog"], next: "menu_info" },
       { label: "Quiénes están detrás", comentario: "Somos Milton, que hace más de diez años analiza este mercado, y Carolina Godoy, socia y abogada matriculada, que redacta y revisa los contratos —de compraventa y de alquiler— y controla la documentación de cada operación.", recursos: ["nosotros"], next: "menu_info" },
       { label: "Volver al inicio", icono: "reiniciar", next: "welcome" },
@@ -614,7 +557,6 @@ const STEPS = {
       { label: "Un departamento o PH", filter: { types: ["Departamento", "PH", "Monoambiente"] }, next: "ask_budget" },
       { label: "Una cabaña", filter: { types: ["Cabaña", "Cabañas"] }, next: "ask_budget" },
       { label: "Un lote para construir", filter: { types: ["Lote"] }, next: "ask_budget" },
-      { label: "Un emprendimiento en pozo", comentario: "Los emprendimientos van aparte del listado, porque se compran en cuotas.", recursos: ["desarrollos"], next: "ask_type" },
       { label: "Todavía no lo tengo claro", filter: {}, next: "ask_budget" },
     ],
   },
@@ -1108,7 +1050,7 @@ export default function ChatBot() {
       return;
     }
     if (opt.reinicia) tasacionRef.current = null;
-    if (opt.recursos?.includes("tasacion")) {
+    if (TASADOR_EN_CHAT && opt.recursos?.includes("tasacion")) {
       handleText("Quiero tasar mi propiedad");
       return;
     }
@@ -1563,7 +1505,16 @@ export default function ChatBot() {
   };
 
   const handleText = (text) => {
-    if (pideTasacion(text)) {
+    // 01/12/2026: el tasador salió del sitio hasta que el motor de m² Patagonia
+    // se pueda integrar. Lucía deriva a la tasación sin cargo de /vender.
+    if (!TASADOR_EN_CHAT && pideTasacion(text)) {
+      registrarSombra(text, "tasador_derivado");
+      cancelPending();
+      setTyping(false);
+      setMessages((prev) => [...prev, { role: "user", text }, { role: "bot", text: "La tasación la hace Milton personalmente y sin cargo, para venta o alquiler. Dejá cuatro datos acá y te escribe:", recursos: [RECURSOS.vender] }]);
+      return;
+    }
+    if (TASADOR_EN_CHAT && pideTasacion(text)) {
       registrarSombra(text, "tasador");
       cancelPending();
       tasacionRef.current = null;

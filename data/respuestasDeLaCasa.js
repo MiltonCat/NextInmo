@@ -81,7 +81,7 @@ export const RESPUESTAS_DE_LA_CASA = [
     id: "comision-al-comprador",
     pregunta: "¿Cuánto cobra la inmobiliaria al comprador?",
     respuesta: "",
-    href: "/centro-ayuda/",
+    href: null,
   },
   {
     id: "comprador-extranjero",
@@ -99,7 +99,7 @@ export const RESPUESTAS_DE_LA_CASA = [
     id: "lote-o-departamento",
     pregunta: "¿Conviene comprar un lote o un departamento?",
     respuesta: "", // Acá va un CRITERIO, no cifras: plazos, liquidez, esfuerzo.
-    href: "/inversiones/",
+    href: null,
   },
   {
     id: "comprar-ahora-o-esperar",

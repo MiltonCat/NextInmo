@@ -137,11 +137,11 @@ function PropertiesContent({ properties = [], tipoFiltro, tipoLabel }) {
                 una caja blanca con borde: el color queda para el texto del
                 enlace, que es lo único en lo que hay que hacer clic. */}
             <Link
-              href="/tasacion"
+              href="/vender#tasacion"
               className="group rounded-2xl border border-gray-200 p-5 lg:w-[320px] transition-colors hover:border-gray-400"
             >
               <p className="text-xs font-semibold text-gray-500 mb-1">¿Tenés una propiedad?</p>
-              <p className="text-sm font-semibold text-gray-900 leading-snug">Tasación gratis con datos reales del mercado</p>
+              <p className="text-sm font-semibold text-gray-900 leading-snug">Tasación sin cargo para venderla o alquilarla</p>
               <span className="inline-flex items-center gap-1.5 mt-3 text-xs font-semibold text-rose-600">
                 Pedir tasación
                 <svg xmlns="http://www.w3.org/2000/svg" className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
@@ -296,23 +296,6 @@ function PropertiesContent({ properties = [], tipoFiltro, tipoLabel }) {
           </div>
         )}
 
-        {/* Banner Guía de Barrios */}
-        <div className="mt-14 flex flex-col sm:flex-row items-center gap-6 rounded-2xl bg-gray-50 border border-gray-200 px-8 py-7">
-          <div className="flex-1">
-            <p className="text-xs font-bold tracking-widest uppercase text-rose-600 mb-1">Guía de Barrios</p>
-            <h3 className="text-base font-black text-gray-900">¿Querés saber cómo es vivir en cada zona antes de decidir?</h3>
-            <p className="text-gray-500 text-sm mt-1">Leé las experiencias de vecinos reales o compartí la tuya. Datos que ningún portal tiene.</p>
-          </div>
-          <Link
-            href="/experiencia-barrio"
-            className="flex-shrink-0 inline-flex items-center gap-2 px-6 py-3 bg-gray-900 hover:bg-gray-800 text-white font-semibold rounded-xl text-sm transition-colors"
-          >
-            Ver guía de barrios
-            <svg xmlns="http://www.w3.org/2000/svg" className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-              <path strokeLinecap="round" strokeLinejoin="round" d="M17 8l4 4m0 0l-4 4m4-4H3" />
-            </svg>
-          </Link>
-        </div>
       </div>
     </div>
   );

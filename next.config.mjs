@@ -40,6 +40,22 @@ const nextConfig = {
         destination: "/blog/",
         permanent: true,
       },
+      // 01/12/2026 — el sitio se redujo a venta y alquiler. Estas secciones
+      // salieron (GA4, 2/9 al 30/11: entre 1 y 36 usuarios cada una, salvo
+      // /tasacion con 507 usuarios y 7 s de permanencia). El código sigue en el
+      // repo y en la rama respaldo-antes-de-reducir; para volver a publicar una,
+      // se borra su línea acá y se la vuelve a sumar a sitemap.js y al Navbar.
+      // El tasador vuelve cuando el motor de m² Patagonia se pueda integrar.
+      { source: "/tasacion/:path*", destination: "/vender/", permanent: true },
+      { source: "/tasacion-profesional/:path*", destination: "/vender/", permanent: true },
+      { source: "/precio-m2/:path*", destination: "/vender/", permanent: true },
+      { source: "/inversiones/:path*", destination: "/propiedades/", permanent: true },
+      { source: "/simulador-credito/:path*", destination: "/propiedades/", permanent: true },
+      { source: "/desarrollos/:path*", destination: "/propiedades/", permanent: true },
+      { source: "/barrios/:path*", destination: "/propiedades/", permanent: true },
+      { source: "/experiencia-barrio/:path*", destination: "/propiedades/", permanent: true },
+      { source: "/centro-ayuda/:path*", destination: "/contacto/", permanent: true },
+      { source: "/prensa/:path*", destination: "/nosotros/", permanent: true },
     ];
   },
 

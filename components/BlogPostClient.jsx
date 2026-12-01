@@ -403,7 +403,7 @@ export default function BlogPostClient({ id }) {
 
       <div className="bg-gray-50 border-t border-gray-200 py-12 mt-12">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-          <h2 className="text-2xl font-semibold text-gray-900 mb-4">¿Querés saber más sobre inversiones?</h2>
+          <h2 className="text-2xl font-semibold text-gray-900 mb-4">¿Buscás una propiedad en San Martín de los Andes?</h2>
           <p className="text-gray-500 mb-6">Nuestro equipo está disponible para ayudarte a encontrar la mejor opción.</p>
           <div className="flex gap-4 justify-center">
             <Link
@@ -413,10 +413,10 @@ export default function BlogPostClient({ id }) {
               Contactanos
             </Link>
             <Link
-              href="/inversiones"
+              href="/propiedades"
               className="px-6 py-3 border border-gray-300 text-gray-700 font-medium rounded-full hover:bg-gray-100 transition-colors"
             >
-              Ver inversiones
+              Ver propiedades
             </Link>
           </div>
         </div>
