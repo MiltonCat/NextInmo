@@ -3,14 +3,14 @@ import { useRef } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { useFavorites } from "@/hooks/useFavorites";
-import { getPropertySlug } from "@/data/properties";
 import { esRemota } from "@/lib/photoImages";
 
 // Filas horizontales de tarjetas chicas para la home (01/12/2026), al estilo
 // de "Destinos para vos" de Airbnb: entran 5–6 por pantalla en vez de 3, y la
 // fila se recorre con flechas (escritorio) o deslizando (celular).
 //
-// `items` ya viene armado desde el servidor; este componente solo dibuja.
+// `items` ya viene armado desde el servidor (lib/itemsHome.js); este
+// componente solo dibuja.
 // Cada item: { key, href, image, titulo, subtitulo, precio?, propertyId? }.
 
 function Flecha({ dir, onClick }) {
@@ -106,21 +106,4 @@ export default function CarruselHome({ titulo, verTodoHref, items, chico = false
       </div>
     </section>
   );
-}
-
-export function itemDePropiedad(property) {
-  const alquiler = property.modalidad === "alquiler_permanente";
-  const dorm = property.bedrooms > 0 ? ` · ${property.bedrooms} dorm` : "";
-  const precio = alquiler
-    ? property.precioAlquilerARS ? `$ ${property.precioAlquilerARS.toLocaleString("es-AR")} /mes` : null
-    : property.price ? `USD ${property.price.toLocaleString("es-AR")}` : null;
-  return {
-    key: property.id,
-    href: `/propiedades/${getPropertySlug(property)}`,
-    image: property.image,
-    titulo: `${property.type || "Propiedad"}${dorm}`,
-    subtitulo: property.location,
-    precio,
-    propertyId: property.id,
-  };
 }

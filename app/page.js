@@ -1,7 +1,8 @@
 import Image from "next/image";
 import Link from "next/link";
 import Hero from "@/components/Hero";
-import CarruselHome, { itemDePropiedad } from "@/components/CarruselHome";
+import CarruselHome from "@/components/CarruselHome";
+import { itemDePropiedad } from "@/lib/itemsHome";
 import SuscripcionForm from "@/components/SuscripcionForm";
 import TrackedLink from "@/components/TrackedLink";
 import { RELEVADAS_PUBLICO } from "@/lib/mercado";
