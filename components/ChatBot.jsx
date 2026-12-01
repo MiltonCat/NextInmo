@@ -774,7 +774,11 @@ export default function ChatBot() {
     setModoPrueba(leerModoPrueba());
   }, [pathname]);
   const { trackEvent, trackWhatsAppClick } = useAnalytics();
-  const { command } = useLucia();
+  // `ficha` es la propiedad que la persona está mirando (la registra
+  // <PreguntaleALucia> en PropertyDetailClient). Desde el 01/12/2026 Lucía
+  // existe solo mientras hay una: sin ficha, el widget no dibuja nada.
+  const { command, ficha } = useLucia();
+  const fichaRef = useRef(null);
 
   // Una secuencia de burbujas puede quedar a mitad de camino cuando el
   // visitante reinicia o elige otra opción. flowRef marca cuál es la vigente y
@@ -1016,7 +1020,9 @@ export default function ChatBot() {
   const saludar = () => {
     cancelPending();
     yaRespondioIaRef.current = false;
-    const saludo = contextualGreeting(pathname);
+    const saludo = ficha
+      ? [SOY, "Preguntame lo que quieras de esta propiedad: dormitorios, cochera, superficie, condiciones…"]
+      : contextualGreeting(pathname);
     setActiveStep("welcome");
     sendBot(
       saludo.map((text, i) => ({ text, delay: i === 0 ? 350 : beat() })),
@@ -1377,6 +1383,9 @@ export default function ChatBot() {
           interno: modoPrueba,
           conversacionId: idConversacionLucia(),
           tasacion: tasacionRef.current || undefined,
+          // Solo el id: los datos los busca el servidor en la base, así lo que
+          // Lucía afirma es lo publicado y no lo que mande el navegador.
+          propiedadId: ficha?.id ?? undefined,
           stream: true,
         }),
       });
@@ -1533,6 +1542,14 @@ export default function ChatBot() {
       askLuciaAI(text);
       return;
     }
+    // En una ficha la pregunta es sobre esa propiedad («¿tiene cochera?»): va
+    // a la IA con los datos publicados, no al árbol de búsqueda del catálogo,
+    // que la tomaría como un filtro y mostraría otras propiedades.
+    if (ficha) {
+      registrarSombra(text, "ia_ficha");
+      askLuciaAI(text);
+      return;
+    }
     const parsed = parseLuciaText(text, activeStep);
     const startsFresh = activeStep === "welcome" || activeStep.startsWith("after_results");
     // Arrancar de cero no es olvidar la charla: si ya se habló de alquiler, el
@@ -1582,6 +1599,30 @@ export default function ChatBot() {
     else if (nextCommand.tasacion) askLuciaAI(nextCommand.question);
     else handleText(nextCommand.question);
   });
+
+  // Al cambiar de ficha —o al salir de ella— la charla anterior no sigue: sus
+  // respuestas hablaban de otra propiedad. Se cierra el panel y se vacía todo;
+  // al volver a tocar «Preguntale a Lucía» arranca con el título nuevo.
+  const cambiarDeFicha = useEffectEvent(() => {
+    cancelPending();
+    setOpen(false);
+    setHandoff(null);
+    setMessages([]);
+    setFilters({});
+    setLastSearchFilters({});
+    setWrittenAnswers({});
+    lastRecommendationsRef.current = [];
+    tasacionRef.current = null;
+    yaRespondioIaRef.current = false;
+    terminarConversacionLucia();
+  });
+  useEffect(() => {
+    const id = ficha?.id ?? null;
+    if (fichaRef.current === id) return;
+    const habiaOtra = fichaRef.current !== null;
+    fichaRef.current = id;
+    if (habiaOtra || id === null) cambiarDeFicha();
+  }, [ficha?.id]);
 
   // El comando vive en el provider, por lo que tampoco se pierde si el widget
   // dinámico termina de cargar después del clic hecho en la portada.
@@ -1691,12 +1732,14 @@ export default function ChatBot() {
     return inicio < messages.length && messages[inicio].role === "bot" ? inicio : -1;
   })();
 
+  if (!ficha) return null;
+
   return (
     <>
       {open && (
         <div
-          className={`lucia-panel fixed bottom-[148px] md:bottom-[184px] left-4 right-4 sm:left-auto sm:right-6 z-50 bg-white rounded-2xl shadow-2xl flex flex-col overflow-hidden border border-gray-100 ${expanded ? "lucia-panel-expanded" : "sm:w-96"}`}
-          style={{ height: expanded ? "min(48rem, calc(100dvh - 300px))" : "min(32rem, 70vh, calc(100dvh - 300px))" }}
+          className={`lucia-panel fixed bottom-[84px] md:bottom-6 left-4 right-4 sm:left-auto sm:right-6 z-50 bg-white rounded-2xl shadow-2xl flex flex-col overflow-hidden border border-gray-100 ${expanded ? "lucia-panel-expanded" : "sm:w-96"}`}
+          style={{ height: expanded ? "min(48rem, calc(100dvh - 200px))" : "min(32rem, 70vh, calc(100dvh - 200px))" }}
         >
           <div
             className="lucia-header px-4 py-3 flex items-center justify-between gap-2"
@@ -1738,6 +1781,11 @@ export default function ChatBot() {
               <button onClick={() => setOpen(false)} className="lucia-header-action" aria-label="Cerrar">×</button>
             </div>
           </div>
+
+          {/* De qué propiedad se habla: la persona no tiene que explicarlo. */}
+          <p className="border-b border-gray-100 bg-gray-50 px-4 py-2 text-xs text-gray-600 truncate" title={ficha.titulo}>
+            Sobre: <span className="font-semibold text-gray-900">{ficha.titulo}</span>
+          </p>
 
           <div ref={messagesBoxRef} className="lucia-conversation flex-1 overflow-y-auto p-3 space-y-4">
             {messages.map((msg, i) => {
@@ -1913,75 +1961,11 @@ export default function ChatBot() {
         </div>
       )}
 
-      {!open && invitacion && (
-        <div className="lucia-invitacion fixed bottom-36 right-4 sm:right-6 z-50 flex items-start gap-2" style={{ maxWidth: "18rem" }}>
-          <button
-            onClick={() => abrirChat("invitacion")}
-            className="text-left bg-white text-gray-800 rounded-2xl rounded-br-sm shadow-xl border border-gray-100 px-3.5 py-3 hover:shadow-2xl transition"
-          >
-            <span className="block text-[10px] font-semibold uppercase tracking-wider mb-1" style={{ color: AIRBNB }}>
-              Lucía
-            </span>
-            <span className="block text-sm leading-snug">{invitacion}</span>
-          </button>
-          <button
-            onClick={() => descartarInvitacion()}
-            aria-label="Cerrar el aviso"
-            className="mt-1 w-6 h-6 flex-shrink-0 rounded-full bg-white border border-gray-100 shadow text-gray-400 hover:text-gray-700 text-base leading-none"
-          >
-            ×
-          </button>
-        </div>
-      )}
-
-      {open ? (
-        <button
-          onClick={() => setOpen(false)}
-          className="fixed bottom-[84px] md:bottom-28 right-4 sm:right-6 z-50 w-14 h-14 rounded-full bg-white flex items-center justify-center text-gray-500 transition-transform duration-200 hover:scale-110"
-          style={{ boxShadow: "0 10px 30px rgba(255,90,95,.30), 0 2px 8px rgba(0,0,0,.12)" }}
-          aria-label="Cerrar chat"
-        >
-          <CloseIcon />
-        </button>
-      ) : (
-        // Cerrado, el botón es la misma cabecera del chat: logo, nombre y estado.
-        <button
-          onClick={abrirChat}
-          // 01/12/2026: mismo tamaño de siempre, pero más arriba: en
-          // escritorio deja libre la esquina inferior y en el celular se apoya
-          // arriba de la barra de abajo en vez de taparla. En la home de
-          // escritorio no se muestra: Lucía vive en la portada (LuciaEnBanner).
-          className={`fixed bottom-[84px] md:bottom-28 right-4 sm:right-6 z-50 flex-col items-center gap-1 transition-transform duration-200 hover:-translate-y-0.5 ${pathname === "/" ? "flex md:hidden" : "flex"}`}
-          aria-label="Abrir chat con Lucía"
-          title={atencion?.abierto ? "Lucía · en línea" : "Lucía"}
-        >
-          <span
-            className="relative flex items-center justify-center w-20 h-20 rounded-full bg-white/60 border-[1.5px]"
-            style={{ borderColor: "rgba(229,68,95,.35)", boxShadow: "0 10px 30px rgba(229,68,95,.18)" }}
-          >
-            <LuciaDot
-              size={62}
-              estado={saludoVisible === "guina" ? "guino" : "reposo"}
-              saludando={Boolean(saludoVisible)}
-            />
-            {atencion?.abierto && (
-              <span
-                className="absolute bottom-1 right-1 w-3 h-3 rounded-full bg-green-400 border-2"
-                style={{ borderColor: "var(--color-primary-50)" }}
-              />
-            )}
-          </span>
-          <span className="text-[12px] leading-tight text-gray-600 whitespace-nowrap">
-            {atencion?.abierto ? "Lucía · en línea" : "Lucía"}
-          </span>
-          {invitacion && (
-            <span
-              className="absolute -top-0.5 right-1 w-3 h-3 rounded-full border-2 border-white"
-              style={{ backgroundColor: AIRBNB }}
-            />
-          )}
-        </button>
-      )}
+      {/* Sin botón flotante, sin burbuja de invitación y sin saludos
+          automáticos (01/12/2026): Lucía se abre solo desde «Preguntale a
+          Lucía» en la ficha, y se cierra con la × de su cabecera. El aviso
+          «Los alquileres son permanentes» de la portada móvil se mudó a
+          components/Hero.jsx, independiente del chat. */}
     </>
   );
 }

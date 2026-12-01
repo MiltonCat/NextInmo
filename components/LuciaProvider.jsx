@@ -1,12 +1,23 @@
 "use client";
 
-import { createContext, useContext, useRef, useState } from "react";
+import { createContext, useCallback, useContext, useRef, useState } from "react";
 
 const LuciaContext = createContext(null);
 
 export default function LuciaProvider({ children }) {
   const nextId = useRef(0);
   const [command, setCommand] = useState(null);
+  // La ficha que la persona está mirando (01/12/2026). Lucía solo existe
+  // mientras hay una: la registra <PreguntaleALucia> al montarse dentro de
+  // PropertyDetailClient y la borra al desmontarse. Lleva solo id y título:
+  // los datos de la propiedad los busca el servidor por id, no el navegador.
+  const [ficha, setFicha] = useState(null);
+  const registrarFicha = useCallback((datos) => {
+    setFicha((actual) => (actual?.id === datos?.id ? actual : datos));
+  }, []);
+  const soltarFicha = useCallback((id) => {
+    setFicha((actual) => (actual?.id === id ? null : actual));
+  }, []);
 
   // `tasacion` es el resultado que la persona acaba de recibir en el tasador. No
   // viaja dentro de la pregunta porque no es texto: es el dato con el que el
@@ -22,7 +33,7 @@ export default function LuciaProvider({ children }) {
     });
   };
 
-  return <LuciaContext.Provider value={{ command, openLucia }}>{children}</LuciaContext.Provider>;
+  return <LuciaContext.Provider value={{ command, openLucia, ficha, registrarFicha, soltarFicha }}>{children}</LuciaContext.Provider>;
 }
 
 export function useLucia() {

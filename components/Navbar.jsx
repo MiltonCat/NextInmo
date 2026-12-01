@@ -129,7 +129,7 @@ export default function Navbar() {
     {/* Regla de color de la barra: un solo acento rosa, el boton "Tasar mi
         propiedad". Todo lo demas —tab activo, lupa, favoritos, chip— va en
         grises. Antes competian cinco elementos rosas y ninguno destacaba. */}
-    <nav className={`fixed top-0 left-0 right-0 w-full z-50 bg-white border-b transition-colors duration-300 ${scrolled ? "border-gray-200" : "border-gray-100"}`}>
+    <nav className={`${pathname === "/" ? "hidden md:block" : ""} fixed top-0 left-0 right-0 w-full z-50 bg-white border-b transition-colors duration-300 ${scrolled ? "border-gray-200" : "border-gray-100"}`}>
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative" ref={searchRef}>
 
         {/* ── Fila 1 ── */}

@@ -8,6 +8,7 @@ import VisitScheduler from "@/components/VisitScheduler";
 import PropertyInquiry from "@/components/PropertyInquiry";
 import PropertySheet from "@/components/PropertySheet";
 import SimuladorCuota from "@/components/SimuladorCuota";
+import PreguntaleALucia from "@/components/PreguntaleALucia";
 import { useFavorites } from "@/hooks/useFavorites";
 import { useAnalytics } from "@/hooks/useAnalytics";
 import { propertyWhatsappMessage, whatsappUrl } from "@/lib/whatsapp";
@@ -508,6 +509,12 @@ export default function PropertyDetailClient({ property }) {
                     </li>
                   ))}
                 </ul>
+                {/* Lucía vive acá y en ningún otro lugar del sitio: al lado de
+                    los datos, que es cuando alguien tiene una duda concreta.
+                    Ver components/PreguntaleALucia.jsx. */}
+                <div className="mt-5">
+                  <PreguntaleALucia property={property} />
+                </div>
               </section>
 
               {!isAlquiler && !isLot && !property.alquilada && property.price > 0 && (

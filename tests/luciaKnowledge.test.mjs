@@ -64,3 +64,50 @@ test("no cita páginas de secciones retiradas aunque sigan en el índice", async
     assert.ok(!result.sources.some((item) => String(item.href).startsWith("/barrios")));
   } finally { globalThis.fetch = original; }
 });
+
+// ── Ficha en pantalla (01/12/2026) ─────────────────────────────────────────
+const { fichaEnPantalla } = await import("../lib/luciaKnowledge.js");
+
+const CASA = {
+  id: 42,
+  title: "Casa con jardín en Vega Maipú",
+  type: "Casa",
+  operation: "venta",
+  modalidad: "venta",
+  price: 250000,
+  bedrooms: 3,
+  bathrooms: 2,
+  area: 140,
+  location: "Vega Maipú",
+  features: ["Jardín", "Cochera para 2 autos", "Calefacción a gas"],
+  description: "Casa luminosa a cinco cuadras del centro.",
+  owner_phone: "no debería viajar",
+};
+
+test("la ficha lleva solo lo publicado y omite lo que no está informado", () => {
+  const ficha = fichaEnPantalla({ ...CASA, bathrooms: null, area: 0 });
+  assert.equal(ficha.titulo, CASA.title);
+  assert.equal(ficha.dormitorios, 3);
+  assert.equal(ficha.estado, "disponible");
+  assert.deepEqual(ficha.caracteristicas, CASA.features);
+  assert.ok(!("banos" in ficha), "un dato null no viaja como null");
+  assert.ok(!("superficieM2" in ficha), "un 0 no viaja como dato");
+  assert.ok(!JSON.stringify(ficha).includes("no debería viajar"), "campos internos de la base no viajan");
+});
+
+test("desde una ficha, Lucía recibe la propiedad con la regla de «no figura» y sin catálogo ajeno", async (t) => {
+  t.mock.method(globalThis, "fetch", async () => { throw new Error("Sin red en prueba"); });
+  const result = await buildLuciaKnowledge("¿Tiene cochera la casa?", [], { propiedad: CASA });
+  const snippets = JSON.parse(result.context).snippets;
+  const bloque = snippets.find((s) => s.topic === "ficha_en_pantalla");
+  assert.ok(bloque, "falta el bloque de la ficha");
+  assert.equal(bloque.datos.id, 42);
+  assert.ok(bloque.reglas.some((regla) => regla.includes("Ese dato no figura en la ficha")));
+  assert.ok(!snippets.some((s) => s.topic === "catalogo_vivo"), "no tiene que traer otras propiedades");
+});
+
+test("sin ficha no hay bloque de ficha", async (t) => {
+  t.mock.method(globalThis, "fetch", async () => { throw new Error("Sin red en prueba"); });
+  const result = await buildLuciaKnowledge("¿Qué gastos tiene comprar?", []);
+  assert.ok(!JSON.parse(result.context).snippets.some((s) => s.topic === "ficha_en_pantalla"));
+});

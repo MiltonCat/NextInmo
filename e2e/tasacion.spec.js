@@ -7,6 +7,11 @@
 
 import { test, expect, capturarErroresJS } from "./base.js";
 
+// El tasador salió del sitio el 01/12/2026: /tasacion redirige a /vender y
+// Lucía ya no tasa. Vuelve cuando el motor de m² Patagonia se pueda integrar;
+// entonces se saca esta línea.
+test.skip(true, "Tasador retirado del sitio el 01/12/2026");
+
 // Respuesta del muro de correo. Es una respuesta REAL del backend (ver
 // app/api/tasar/route.js), con la forma mínima que consume la UI: por eso el
 // mock no se desincroniza cada vez que cambia el modelo.

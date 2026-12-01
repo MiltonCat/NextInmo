@@ -1,6 +1,7 @@
 import { NextResponse, after } from "next/server";
 import { randomUUID } from "node:crypto";
 import { buildLuciaKnowledge } from "@/lib/luciaKnowledge";
+import { getPropertyById } from "@/lib/properties";
 import { askOpenAILucia } from "@/lib/luciaOpenAI";
 import { registrarPregunta } from "@/lib/luciaPreguntas";
 import { normalizarTasacion } from "@/lib/luciaTasacion.mjs";
@@ -96,6 +97,19 @@ export async function POST(request) {
   // Agrupa las frases de una misma charla (lib/conversacionLucia.js). Lo valida
   // registrarPregunta: si no es un UUID, la frase se guarda suelta.
   const conversacionId = clamp(body?.conversacionId, 40) || null;
+  // La ficha desde la que se pregunta (01/12/2026). El navegador manda solo el
+  // id y la propiedad se busca acá, en la base: Lucía responde con lo
+  // publicado y no con datos que alguien pueda inventar en el pedido. Si la
+  // base falla, la charla sigue sin ficha en vez de cortarse.
+  const propiedadId = Number.isInteger(body?.propiedadId) && body.propiedadId > 0 ? body.propiedadId : null;
+  let propiedad = null;
+  if (propiedadId) {
+    try {
+      propiedad = await getPropertyById(propiedadId);
+    } catch {
+      propiedad = null;
+    }
+  }
   if (body?.stream === true) {
     const encoder = new TextEncoder();
     const abort = new AbortController();
@@ -114,7 +128,7 @@ export async function POST(request) {
         };
         try {
           emit({ type: "status", text: "Consultando información de la web" });
-          const knowledge = await buildLuciaKnowledge(question, history, { tasacion });
+          const knowledge = await buildLuciaKnowledge(question, history, { tasacion, propiedad });
           if (abort.signal.aborted || request.signal.aborted) return;
           emit({ type: "status", text: "Preparando tu respuesta" });
           const answer = await askOpenAILucia({
@@ -135,7 +149,10 @@ export async function POST(request) {
               herramientas: answer.herramientas,
               model: answer.model,
             };
-            emit({ type: "done", ok: true, answer: answer.text, answerId, model: answer.model, sources: knowledge.sources, grafico: graficoParaRespuesta(question), propiedades: answer.propiedades || [] });
+            // Desde una ficha no se adjuntan notas del blog ni gráficos de
+            // mercado: la respuesta es sobre esa propiedad y los enlaces
+            // sueltos (una nota cualquiera que el buscador trajo) distraen.
+            emit({ type: "done", ok: true, answer: answer.text, answerId, model: answer.model, sources: propiedad ? [] : knowledge.sources, grafico: propiedad ? null : graficoParaRespuesta(question), propiedades: answer.propiedades || [] });
           }
         } catch {
           result = { respondida: false, error: "stream_error" };
@@ -149,7 +166,7 @@ export async function POST(request) {
     });
     return new Response(stream, { headers: { "Content-Type": "application/x-ndjson; charset=utf-8", "Cache-Control": "no-cache, no-transform", "X-Accel-Buffering": "no" } });
   }
-  const knowledge = await buildLuciaKnowledge(question, history, { tasacion });
+  const knowledge = await buildLuciaKnowledge(question, history, { tasacion, propiedad });
   const answer = await askOpenAILucia({
     question,
     history,
@@ -190,8 +207,8 @@ export async function POST(request) {
     answer: answer.text,
     answerId,
     model: answer.model,
-    sources: knowledge.sources,
-    grafico: graficoParaRespuesta(question),
+    sources: propiedad ? [] : knowledge.sources,
+    grafico: propiedad ? null : graficoParaRespuesta(question),
     propiedades: answer.propiedades || [],
   });
 }

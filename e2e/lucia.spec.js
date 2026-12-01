@@ -1,107 +1,117 @@
+// Lucía vive solo en las fichas (01/12/2026). Este flujo protege eso:
+//   - la portada y el listado no la muestran (ni botón flotante ni banner);
+//   - en la ficha, «Preguntale a Lucía» abre el chat con el título visible y
+//     la pregunta viaja con el id de la propiedad (los datos los busca el
+//     servidor, ver app/api/lucia/route.js);
+//   - al pasar a otra ficha la charla anterior no se arrastra;
+//   - al volver a la portada, Lucía desaparece aunque el chat estuviera abierto.
+// /api/lucia está mockeado: ningún test llama al modelo real.
+
 import { test, expect, capturarErroresJS } from "./base.js";
 
-test("Lucía califica, recomienda hasta tres opciones y las compara", async ({ page }) => {
-  const erroresJS = capturarErroresJS(page);
-  await page.goto("/");
+const TARJETA = 'a[href^="/propiedades/"]:not([href="/propiedades/"])';
+const TIPOS = ["casas", "departamentos", "cabanas", "lotes", "monoambientes", "ph"];
 
-  await page.getByRole("button", { name: "Abrir chat" }).click();
-  await page.getByRole("button", { name: "Estoy buscando para comprar" }).click();
-  await page.getByRole("button", { name: "Estoy explorando opciones" }).click();
-  await page.getByRole("button", { name: "Todavía no lo tengo claro" }).click();
-  await page.getByRole("button", { name: "Prefiero no definirlo todavía" }).click();
-  await page.getByRole("button", { name: "No es decisivo" }).click();
-  await page.getByRole("button", { name: "No tengo otra prioridad" }).click();
-
-  const panel = page.locator(".lucia-panel");
-  const cards = panel.locator("[data-lucia-property]");
-  await expect(cards.first()).toBeVisible();
-  expect(await cards.count()).toBeLessThanOrEqual(3);
-  await expect(cards.first().locator("li").first()).toBeVisible();
-
-  await expect(page.getByLabel("Comparación de propiedades")).toBeVisible();
-  expect(erroresJS).toEqual([]);
-});
-
-test("Lucía entiende una búsqueda escrita", async ({ page }) => {
-  await page.goto("/");
-  await page.getByRole("button", { name: "Abrir chat" }).click();
-
-  await page.getByLabel("Mensaje para Lucía").fill(
-    "Busco una casa para vivir de 2 dormitorios hasta USD 400.000 con jardín"
+// Dos fichas distintas del listado (las páginas por tipo no son fichas).
+async function dosFichas(page) {
+  await page.goto("/propiedades/");
+  await expect(page.locator(TARJETA).first()).toBeVisible();
+  const hrefs = await page.locator(TARJETA).evaluateAll((links) =>
+    [...new Set(links.map((a) => a.getAttribute("href")))]
   );
-  await page.getByRole("button", { name: "Enviar" }).click();
+  const fichas = hrefs.filter((href) => !TIPOS.some((tipo) => href.replace(/\/$/, "").endsWith(`/${tipo}`)));
+  expect(fichas.length, "hacen falta al menos dos fichas en el catálogo").toBeGreaterThan(1);
+  return fichas.slice(0, 2);
+}
 
-  const cards = page.locator(".lucia-panel [data-lucia-property]");
-  await expect(cards.first()).toBeVisible();
-  expect(await cards.count()).toBeLessThanOrEqual(3);
-  await expect(page.getByLabel("Comparación de propiedades")).toBeVisible();
-});
-
-test("Lucía responde preguntas libres con conocimiento del sitio", async ({ page }) => {
-  let payload;
+async function mockearLucia(page, pedidos) {
   await page.route("**/api/lucia/", async (route) => {
-    payload = route.request().postDataJSON();
+    const body = route.request().postDataJSON();
+    pedidos.push(body);
     await route.fulfill({
       status: 200,
       contentType: "application/json",
       body: JSON.stringify({
         ok: true,
-        answer: "Los gastos dependen de cada operación y conviene confirmarlos antes de reservar.",
+        answer: `Respuesta sobre la propiedad ${body.propiedadId}.`,
         answerId: "123e4567-e89b-42d3-a456-426614174000",
-        model: "gpt-5.6-luna",
-        sources: [{ title: "Centro de ayuda", href: "/centro-ayuda/", detail: "Proceso de compra y documentación." }],
-      }),
-    });
-  });
-
-  await page.goto("/");
-  await page.getByRole("button", { name: "Abrir chat" }).click();
-  await page.getByLabel("Mensaje para Lucía").fill("¿Qué gastos tiene comprar una propiedad?");
-  await page.getByRole("button", { name: "Enviar" }).click();
-
-  await expect(page.getByText("Los gastos dependen de cada operación y conviene confirmarlos antes de reservar.")).toBeVisible();
-  await expect(page.locator(".lucia-panel").getByRole("link", { name: /Centro de ayuda/ })).toBeVisible();
-  expect(payload.question).toBe("¿Qué gastos tiene comprar una propiedad?");
-});
-
-test("La portada abre Lucía, envía la pregunta y permite valorar la respuesta", async ({ page }) => {
-  let questionPayload;
-  let feedbackPayload;
-
-  await page.route("**/api/lucia/", async (route) => {
-    questionPayload = route.request().postDataJSON();
-    await route.fulfill({
-      status: 200,
-      contentType: "application/json",
-      body: JSON.stringify({
-        ok: true,
-        answer: "Para vivir, conviene comparar acceso, servicios y distancia al centro.",
-        answerId: "123e4567-e89b-42d3-a456-426614174001",
-        model: "gpt-5.6-luna",
+        model: "prueba",
         sources: [],
       }),
     });
   });
-  await page.route("**/api/lucia-feedback/", async (route) => {
-    feedbackPayload = route.request().postDataJSON();
-    await route.fulfill({ status: 200, contentType: "application/json", body: '{"ok":true}' });
+}
+
+for (const movil of [false, true]) {
+  const nombre = movil ? "celular" : "escritorio";
+
+  test(`portada y listado sin Lucía (${nombre})`, async ({ page }) => {
+    if (movil) await page.setViewportSize({ width: 390, height: 844 });
+    const errores = capturarErroresJS(page);
+
+    await page.goto("/");
+    await expect(page.getByRole("button", { name: /Lucía/ })).toHaveCount(0);
+    await expect(page.locator(".lucia-panel")).toHaveCount(0);
+    if (movil) {
+      await expect(page.getByText("Los alquileres son permanentes")).toBeVisible();
+      await expect(page.getByPlaceholder("Empezá tu búsqueda")).toBeVisible();
+    }
+
+    await page.goto("/propiedades/");
+    await expect(page.locator(TARJETA).first()).toBeVisible();
+    await expect(page.getByRole("button", { name: /Lucía/ })).toHaveCount(0);
+
+    expect(errores).toEqual([]);
   });
 
-  await page.goto("/");
-  await page.getByLabel("Pregunta para Lucía").fill("¿Qué barrio me conviene para vivir?");
-  await page.getByRole("button", { name: "Preguntar", exact: true }).click();
+  test(`Lucía en la ficha: título, contexto, cambio de ficha y salida (${nombre})`, async ({ page }) => {
+    if (movil) await page.setViewportSize({ width: 390, height: 844 });
+    const errores = capturarErroresJS(page);
+    const pedidos = [];
+    await mockearLucia(page, pedidos);
+    const [fichaA, fichaB] = await dosFichas(page);
 
-  await expect(page.locator(".lucia-panel")).toBeVisible();
-  await expect(page.getByText("Para vivir, conviene comparar acceso, servicios y distancia al centro.")).toBeVisible();
-  expect(questionPayload.question).toBe("¿Qué barrio me conviene para vivir?");
+    // Ficha A
+    await page.goto(fichaA);
+    const tituloA = (await page.getByRole("heading", { level: 1 }).innerText()).trim();
+    await page.getByRole("button", { name: /Preguntale a Lucía/ }).click();
+    const panel = page.locator(".lucia-panel");
+    await expect(panel).toBeVisible();
+    await expect(panel.getByText(tituloA, { exact: false })).toBeVisible();
 
-  await page.getByRole("button", { name: "La respuesta fue útil" }).click();
-  await expect(page.getByText("Gracias, esto nos ayuda a mejorar a Lucía.")).toBeVisible();
-  expect(feedbackPayload).toMatchObject({
-    answerId: "123e4567-e89b-42d3-a456-426614174001",
-    rating: 1,
-    model: "gpt-5.6-luna",
+    await page.getByLabel("Mensaje para Lucía").fill("¿Tiene cochera?");
+    await page.getByRole("button", { name: "Enviar", exact: true }).click();
+    await expect.poll(() => pedidos.length).toBe(1);
+    expect(Number.isInteger(pedidos[0].propiedadId)).toBe(true);
+    expect(pedidos[0].question).toBe("¿Tiene cochera?");
+    const idA = pedidos[0].propiedadId;
+    await expect(panel.getByText(`Respuesta sobre la propiedad ${idA}.`)).toBeVisible();
+
+    // Ficha B por navegación interna (sin recargar), con el chat abierto: la
+    // charla anterior no se arrastra.
+    // dispatchEvent y no click(): en `npm run dev` el indicador de Next.js
+    // (abajo a la izquierda) tapa la pestaña «Comprar» de la barra móvil y se
+    // come el clic. En producción ese indicador no existe.
+    await page.getByRole("link", { name: "Comprar", exact: true }).filter({ visible: true }).first().dispatchEvent("click");
+    await expect(page.locator(".lucia-panel")).toHaveCount(0);
+    await page.locator(`a[href="${fichaB}"]`).first().dispatchEvent("click");
+    await expect(page).toHaveURL(new RegExp(`${fichaB.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`));
+    const tituloB = (await page.getByRole("heading", { level: 1 }).innerText()).trim();
+    await page.getByRole("button", { name: /Preguntale a Lucía/ }).click();
+    await expect(panel.getByText(tituloB, { exact: false })).toBeVisible();
+    await expect(panel.getByText(`Respuesta sobre la propiedad ${idA}.`)).toHaveCount(0);
+    await page.getByLabel("Mensaje para Lucía").fill("¿Cuántos dormitorios tiene?");
+    await page.getByRole("button", { name: "Enviar", exact: true }).click();
+    await expect.poll(() => pedidos.length).toBe(2);
+    expect(pedidos[1].propiedadId).not.toBe(idA);
+
+    // Vuelta a la portada por el logo, con el chat abierto: Lucía desaparece.
+    await expect(panel).toBeVisible();
+    await page.getByRole("link", { name: "Catalán Propiedades" }).filter({ visible: true }).first().dispatchEvent("click");
+    await expect(page).toHaveURL(/\/$/);
+    await expect(page.locator(".lucia-panel")).toHaveCount(0);
+    await expect(page.getByRole("button", { name: /Lucía/ })).toHaveCount(0);
+
+    expect(errores).toEqual([]);
   });
-  expect(feedbackPayload).not.toHaveProperty("question");
-  expect(feedbackPayload).not.toHaveProperty("answer");
-});
+}

@@ -191,7 +191,7 @@ export default function RootLayout({ children }) {
       <body className={`flex flex-col min-h-screen antialiased ${figtree.variable}`}>
         <Navbar />
         <LuciaProvider>
-          <main className="flex-grow pt-[104px] pb-20 md:pt-[120px] md:pb-0">
+          <main className="flex-grow pt-[104px] max-md:has-[[data-home-hero]]:pt-0 pb-20 md:pt-[120px] md:pb-0">
             {children}
           </main>
           <Footer />

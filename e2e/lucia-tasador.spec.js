@@ -1,5 +1,10 @@
 import { test, expect, capturarErroresJS } from "./base.js";
 
+// El tasador salió del sitio el 01/12/2026: /tasacion redirige a /vender y
+// Lucía ya no tasa. Vuelve cuando el motor de m² Patagonia se pueda integrar;
+// entonces se saca esta línea.
+test.skip(true, "Tasador retirado del sitio el 01/12/2026");
+
 for (const mobile of [false, true]) {
   test(`Lucía tasa y conserva el resultado en la conversación (${mobile ? "mobile" : "desktop"})`, async ({ page }) => {
     if (mobile) await page.setViewportSize({ width: 390, height: 844 });
