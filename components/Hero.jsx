@@ -1,5 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
+import LuciaEnBanner from "@/components/LuciaEnBanner";
 
 // Portada compacta (01/12/2026). Antes medía 620–760 px: en una notebook
 // tapaba la pantalla entera y las propiedades aparecían recién al scrollear.
@@ -25,7 +26,7 @@ export default function Hero() {
 
       <div className="absolute inset-0 bg-[linear-gradient(90deg,rgba(5,12,18,0.85)_0%,rgba(5,12,18,0.6)_50%,rgba(5,12,18,0.25)_100%)]" />
 
-      <div className="relative mx-auto flex min-h-[240px] max-w-7xl items-center px-4 py-8 sm:min-h-[280px] sm:px-6 lg:min-h-[300px] lg:px-8">
+      <div className="relative mx-auto flex min-h-[240px] max-w-7xl items-center justify-between gap-8 px-4 py-8 sm:min-h-[280px] sm:px-6 lg:min-h-[300px] lg:px-8">
         <div className="w-full max-w-2xl">
           <p className="hero-fade-in mb-3 flex items-center gap-3 text-[11px] font-bold uppercase tracking-[0.22em] text-white/75 sm:text-xs">
             <span className="h-px w-9 bg-rose-500" aria-hidden="true" />
@@ -56,6 +57,7 @@ export default function Hero() {
             </Link>
           </div>
         </div>
+        <LuciaEnBanner />
       </div>
     </section>
   );
