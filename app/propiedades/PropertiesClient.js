@@ -4,6 +4,7 @@ import { useSearchParams, usePathname, useRouter } from "next/navigation";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import PropertyCard from "@/components/PropertyCard";
+import { useRegistrarBusqueda, disponibles } from "@/hooks/useRegistrarBusqueda";
 
 const PropertyMap = dynamic(() => import("@/components/PropertyMap"), { ssr: false });
 
@@ -101,6 +102,35 @@ function PropertiesContent({ properties = [], tipoFiltro, tipoLabel }) {
     if (sortBy === "price-asc") return a.price - b.price;
     if (sortBy === "price-desc") return b.price - a.price;
     return 0;
+  });
+
+  // Lo que la persona buscó y cuántas DISPONIBLES encontró (01/12/2026). Es
+  // el dato de demanda del sitio: ver hooks/useRegistrarBusqueda.js.
+  const rangoPrecio = {
+    "Menos de 300000": { max: 300000 },
+    "300000-500000": { min: 300000, max: 500000 },
+    "Más de 500000": { min: 500000 },
+  }[priceRange] || {};
+  const numeroParam = (nombre) => {
+    const valor = parseInt(searchParams.get(nombre), 10);
+    return Number.isFinite(valor) ? valor : null;
+  };
+  const siNoParam = (nombre) => {
+    const valor = searchParams.get(nombre);
+    return valor === "si" ? true : valor === "no" ? false : null;
+  };
+  useRegistrarBusqueda({
+    origen: "catalogo",
+    operacion: modalidadTab === "alquiler_permanente" ? "alquiler" : "venta",
+    tipo: tipoLabel || (filter !== "Todos" ? filter : null),
+    texto: searchQuery,
+    precioMin: numeroParam("priceMin") ?? rangoPrecio.min ?? null,
+    precioMax: numeroParam("priceMax") ?? rangoPrecio.max ?? null,
+    dormitoriosMin: numeroParam("bedrooms"),
+    metrosMin: numeroParam("metersMin") ?? numeroParam("meters"),
+    piscina: siNoParam("pool"),
+    cochera: siNoParam("garage"),
+    resultados: disponibles(filteredProperties),
   });
 
   const clearFilters = () => {

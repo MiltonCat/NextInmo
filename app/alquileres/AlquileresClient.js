@@ -2,6 +2,7 @@
 import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 import PropertyCard from "@/components/PropertyCard";
+import { useRegistrarBusqueda, disponibles } from "@/hooks/useRegistrarBusqueda";
 
 // Una alquilada que además quedó tildada como reservada cuenta como alquilada.
 function rangoDisponibilidad(p) {
@@ -31,6 +32,15 @@ function AlquileresContent({ properties = [] }) {
       if (sortBy === "price-desc") return (b.precioAlquilerARS || 0) - (a.precioAlquilerARS || 0);
       return 0;
     });
+
+  // Lo que buscó y cuántos alquileres DISPONIBLES encontró (01/12/2026).
+  // Ver hooks/useRegistrarBusqueda.js.
+  useRegistrarBusqueda({
+    origen: "alquileres",
+    operacion: "alquiler",
+    texto: searchQuery,
+    resultados: disponibles(filteredProperties),
+  });
 
   return (
     <div className="min-h-screen bg-white">

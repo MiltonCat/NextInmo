@@ -14,7 +14,7 @@ import Link from "next/link";
 // fichas (components/PreguntaleALucia.jsx); LuciaEnBanner.jsx quedó sin uso.
 export default function Hero() {
   return (
-    <section data-home-hero className="relative bg-white md:isolate md:overflow-hidden md:bg-slate-950">
+    <section data-home-hero className="sticky top-0 z-40 bg-white pb-2 pt-[env(safe-area-inset-top,0px)] md:relative md:z-auto md:isolate md:overflow-hidden md:bg-slate-950 md:py-0">
       <Image
         src="/portada.webp"
         alt="Paisaje de San Martín de los Andes"
