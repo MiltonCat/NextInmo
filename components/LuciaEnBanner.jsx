@@ -13,7 +13,7 @@ export default function LuciaEnBanner() {
       type="button"
       onClick={() => openLucia({ source: "banner_home" })}
       aria-label="Abrir chat con Lucía"
-      className="hidden md:flex flex-col items-center gap-1.5 transition-transform duration-200 hover:-translate-y-0.5"
+      className="hidden md:flex self-end flex-col items-center gap-1.5 transition-transform duration-200 hover:-translate-y-0.5"
     >
       <span
         className="relative flex items-center justify-center w-20 h-20 rounded-full bg-white/80 border-[1.5px]"
