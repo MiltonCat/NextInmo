@@ -50,7 +50,22 @@ function Corazon({ propertyId }) {
   );
 }
 
-export default function CarruselHome({ titulo, verTodoHref, items, chico = false }) {
+// Tarjeta final de cada fila (01/12/2026): le habla al propietario en el
+// lugar donde se ve que el catálogo es corto. Lleva a /vender.
+function TarjetaTuPropiedad({ ancho, texto }) {
+  return (
+    <Link href="/vender" className={`group ${ancho} shrink-0 snap-start`}>
+      <div className="flex aspect-square flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-rose-300 bg-rose-50/60 p-4 text-center transition group-hover:border-rose-500 group-hover:bg-rose-50">
+        <span className="flex h-10 w-10 items-center justify-center rounded-full bg-rose-600 text-xl font-bold text-white" aria-hidden="true">+</span>
+        <span className="text-sm font-bold leading-snug text-rose-700">Tu propiedad podría estar acá</span>
+      </div>
+      <p className="mt-2 text-sm font-semibold leading-snug text-gray-900 line-clamp-1">{texto}</p>
+      <p className="text-[13px] leading-snug text-gray-500 line-clamp-1">Publicala sin costo</p>
+    </Link>
+  );
+}
+
+export default function CarruselHome({ titulo, verTodoHref, items, chico = false, tuPropiedad = null }) {
   const filaRef = useRef(null);
   if (!items?.length) return null;
 
@@ -103,6 +118,7 @@ export default function CarruselHome({ titulo, verTodoHref, items, chico = false
             {item.precio && <p className="mt-0.5 text-[13px] font-semibold text-gray-900">{item.precio}</p>}
           </Link>
         ))}
+        {tuPropiedad && <TarjetaTuPropiedad ancho={ancho} texto={tuPropiedad} />}
       </div>
     </section>
   );

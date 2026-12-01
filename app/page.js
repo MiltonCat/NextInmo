@@ -3,12 +3,13 @@ import Link from "next/link";
 import Hero from "@/components/Hero";
 import CarruselHome from "@/components/CarruselHome";
 import { itemDePropiedad } from "@/lib/itemsHome";
+import { VISITANTES_PERIODO, PERIODO_TEXTO, DATO_FUENTE } from "@/lib/demandaSitio";
 import SuscripcionForm from "@/components/SuscripcionForm";
 import TrackedLink from "@/components/TrackedLink";
 import { RELEVADAS_PUBLICO } from "@/lib/mercado";
 import { getProperties } from "@/lib/properties";
 
-import { canonicalUrl, DEFAULT_OG_IMAGE } from "@/config";
+import { canonicalUrl, DEFAULT_OG_IMAGE, WA_URL } from "@/config";
 
 // Refresca el contenido desde la base cada 5 minutos sin necesidad de redeploy.
 export const revalidate = 300;
@@ -93,9 +94,58 @@ export default async function Home() {
       <Hero />
 
       <CarruselHome titulo="Buscá por tipo" items={itemsTipos} chico />
-      <CarruselHome titulo="En venta" verTodoHref="/propiedades" items={enVenta.map(itemDePropiedad)} />
-      <CarruselHome titulo="Alquileres permanentes" verTodoHref="/alquileres" items={enAlquiler.map(itemDePropiedad)} />
-      <div className="pb-10" />
+      <CarruselHome titulo="En venta" verTodoHref="/propiedades" items={enVenta.map(itemDePropiedad)} tuPropiedad="¿Querés vender?" />
+      <CarruselHome titulo="Alquileres permanentes" verTodoHref="/alquileres" items={enAlquiler.map(itemDePropiedad)} tuPropiedad="¿Tenés para alquilar?" />
+
+      {/* Franja para propietarios (01/12/2026): la demanda real del sitio contra
+          lo que hay publicado. Los dos números son verdaderos: el de visitas
+          sale de GA4 (lib/demandaSitio.js) y el de publicadas se cuenta en vivo. */}
+      <section className="mx-auto max-w-7xl px-4 pb-12 pt-10 sm:px-6 lg:px-8">
+        <div className="grid gap-8 overflow-hidden rounded-3xl bg-gray-900 p-7 sm:p-10 lg:grid-cols-[1.2fr_1fr] lg:items-center">
+          <div>
+            <p className="mb-3 text-xs font-bold uppercase tracking-widest text-rose-400">Para propietarios</p>
+            <h2 className="text-2xl font-black leading-tight text-white sm:text-4xl">
+              Hay gente buscando lo que vos tenés
+            </h2>
+            <p className="mt-4 max-w-xl text-sm leading-relaxed text-gray-300 sm:text-base">
+              {VISITANTES_PERIODO} personas entraron a esta web {PERIODO_TEXTO} buscando dónde vivir en
+              San Martín de los Andes. Hoy tenemos {disponibles.length} propiedades publicadas.
+              Si la tuya estuviera acá, la estarían viendo.
+            </p>
+            <div className="mt-6 flex flex-wrap gap-3">
+              <TrackedLink
+                event="home_intent_sell"
+                eventParams={{ intent: "sell", placement: "home_fomo_band", page_path: "/" }}
+                href="/vender"
+                className="inline-flex items-center justify-center rounded-full bg-rose-600 px-6 py-3 text-sm font-bold text-white transition hover:bg-rose-500"
+              >
+                Publicar mi propiedad
+              </TrackedLink>
+              <TrackedLink
+                event="whatsapp_click"
+                eventParams={{ location: "home_fomo_band" }}
+                href={`${WA_URL}?text=${encodeURIComponent("Hola Milton, tengo una propiedad y quiero publicarla con ustedes.")}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center justify-center rounded-full border border-white/30 px-6 py-3 text-sm font-bold text-white transition hover:border-white/60"
+              >
+                Hablar con Milton
+              </TrackedLink>
+            </div>
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <div className="rounded-2xl bg-white/5 p-5 ring-1 ring-white/10">
+              <p className="text-3xl font-black text-white sm:text-4xl">{VISITANTES_PERIODO.replace("más de ", "+")}</p>
+              <p className="mt-1 text-xs leading-snug text-gray-400">personas buscando, {PERIODO_TEXTO}</p>
+            </div>
+            <div className="rounded-2xl bg-white/5 p-5 ring-1 ring-white/10">
+              <p className="text-3xl font-black text-rose-400 sm:text-4xl">{disponibles.length}</p>
+              <p className="mt-1 text-xs leading-snug text-gray-400">propiedades publicadas hoy</p>
+            </div>
+            <p className="col-span-2 text-[11px] text-gray-500">Fuente de las visitas: {DATO_FUENTE}.</p>
+          </div>
+        </div>
+      </section>
 
       {/* Entrada guiada: orienta cada visita hacia el recorrido que necesita. */}
       <section className="border-b border-gray-100 bg-slate-50">
