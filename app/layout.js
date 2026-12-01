@@ -162,32 +162,13 @@ const websiteJsonLd = {
   publisher: { "@id": `${SITE_URL}/#organization` },
 };
 
-// Guard de Analytics: corre síncrono en el <head>, antes de que cargue gtag.js,
-// para que la PRIMERA página vista ya respete la exclusión (entrar directo a
-// /admin, o un dispositivo marcado con "no contarme"). Las navegaciones cliente
-// posteriores las mantiene al día el componente GoogleAnalytics. Si cambiás esta
-// lógica, replicala en components/GoogleAnalytics.jsx (shouldDisable).
-const gaGuardScript = `(function(){
-  try {
-    var id = ${JSON.stringify(process.env.NEXT_PUBLIC_GA_ID || "G-BPWSKDWRBN")};
-    if (!id) return;
-    var admin = location.pathname.indexOf("/admin") === 0;
-    var optout = false;
-    try { optout = localStorage.getItem("cp-no-track") === "1"; } catch(e){}
-    window["ga-disable-" + id] = admin || optout;
-  } catch(e){}
-})();`;
 
 export default function RootLayout({ children }) {
   return (
     <html lang="es-AR">
       <head>
-        {/* Script inline común y no <Script strategy="beforeInteractive">: con
-            Next 16 / React 19 ese componente vuelve a dibujar el <script> en el
-            cliente y en desarrollo tira "Encountered a script tag while
-            rendering React component". Inline en el <head> corre igual de
-            síncrono, antes de gtag.js, que es lo único que este guard necesita. */}
-        <script id="ga-guard" dangerouslySetInnerHTML={{ __html: gaGuardScript }} />
+        {/* Acá había un guard de Analytics en <script>; se mudó a
+            components/GoogleAnalytics.jsx (ver el comentario de ese archivo). */}
         <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=catalan-brand-v3" id="favicon" />
         <link rel="shortcut icon" type="image/svg+xml" href="/favicon.svg?v=catalan-brand-v3" />
         {/* Acá NO va un <link rel="canonical">. Este layout envuelve todas las

@@ -11,8 +11,12 @@
 //      NoTrackToggle. Sirve para no inflar las visitas cuando él mismo navega
 //      la web pública desde su celular o PC.
 //
-// La carga inicial la cubre un guard síncrono en el <head> (ver app/layout.js);
-// este componente mantiene el flag al día en las navegaciones cliente.
+// La carga inicial también la cubre este componente (01/12/2026): antes había
+// un guard síncrono en el <head> de app/layout.js, pero con Next 16 / React 19
+// todo <script> ejecutable en el layout tira en desarrollo "Encountered a
+// script tag while rendering React component". Ahora el flag se fija durante
+// el render, antes de cualquier efecto, y gtag.js se inyecta recién después
+// (afterInteractive, en un efecto), así que la primera vista ya lo respeta.
 import Script from "next/script";
 import { usePathname } from "next/navigation";
 import { useEffect } from "react";
@@ -22,7 +26,6 @@ import { useEffect } from "react";
 // funcionando igual en vez de apagarse en silencio (pasó el 12/07/2026).
 const GA_ID = process.env.NEXT_PUBLIC_GA_ID || "G-BPWSKDWRBN";
 
-// Mantener esta lógica en sincronía con el guard del <head> en layout.js.
 function shouldDisable(pathname) {
   if (typeof window === "undefined") return false;
   if (pathname && pathname.startsWith("/admin")) return true;
@@ -35,6 +38,12 @@ function shouldDisable(pathname) {
 
 export default function GoogleAnalytics() {
   const pathname = usePathname();
+
+  // Se fija en el render (idempotente) para que valga ya en la primera vista,
+  // antes de que los efectos inyecten gtag.js.
+  if (GA_ID && typeof window !== "undefined") {
+    window[`ga-disable-${GA_ID}`] = shouldDisable(pathname);
+  }
 
   // En cada cambio de ruta, recalcular el flag para la página a la que se entra.
   useEffect(() => {
