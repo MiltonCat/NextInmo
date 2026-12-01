@@ -668,6 +668,10 @@ function leerModoPrueba() {
   }
 }
 const INVITACION_MS = 12000;
+// 01/12/2026: la burbuja automática queda apagada. En GA4 (sep–nov) apareció
+// 1.793 veces y abrieron el chat 72 personas: interrumpe más de lo que suma.
+// Lucía sigue en su botón; para volver a prenderla, true.
+const INVITACION_AUTOMATICA = false;
 const ANSWER_BY_STEP = {
   ask_goal: "goal",
   ask_type: "type",
@@ -949,7 +953,7 @@ export default function ChatBot() {
   // vivía en ClientShell, que decía algo parecido pero igual para todo el
   // sitio y llevaba a un listado en vez de a una conversación.
   useEffect(() => {
-    if (open || invitacionCerrada || invitacion) return;
+    if (!INVITACION_AUTOMATICA || open || invitacionCerrada || invitacion) return;
     try {
       if (sessionStorage.getItem(INVITACION_KEY) === "1") return;
     } catch (e) {
@@ -1691,8 +1695,8 @@ export default function ChatBot() {
     <>
       {open && (
         <div
-          className={`lucia-panel fixed bottom-24 left-4 right-4 sm:left-auto sm:right-6 z-50 bg-white rounded-2xl shadow-2xl flex flex-col overflow-hidden border border-gray-100 ${expanded ? "lucia-panel-expanded" : "sm:w-96"}`}
-          style={{ height: expanded ? "min(48rem, calc(100dvh - 8rem))" : "min(32rem, 70vh)" }}
+          className={`lucia-panel fixed bottom-[140px] md:bottom-24 left-4 right-4 sm:left-auto sm:right-6 z-50 bg-white rounded-2xl shadow-2xl flex flex-col overflow-hidden border border-gray-100 ${expanded ? "lucia-panel-expanded" : "sm:w-96"}`}
+          style={{ height: expanded ? "min(48rem, calc(100dvh - 8rem), calc(100dvh - 170px))" : "min(32rem, 70vh, calc(100dvh - 170px))" }}
         >
           <div
             className="lucia-header px-4 py-3 flex items-center justify-between gap-2"
@@ -1933,7 +1937,7 @@ export default function ChatBot() {
       {open ? (
         <button
           onClick={() => setOpen(false)}
-          className="fixed bottom-6 right-4 sm:right-6 z-50 w-14 h-14 rounded-full bg-white flex items-center justify-center text-gray-500 transition-transform duration-200 hover:scale-110"
+          className="fixed bottom-[84px] md:bottom-6 right-3 sm:right-6 z-50 w-12 h-12 rounded-full bg-white flex items-center justify-center text-gray-500 transition-transform duration-200 hover:scale-110"
           style={{ boxShadow: "0 10px 30px rgba(255,90,95,.30), 0 2px 8px rgba(0,0,0,.12)" }}
           aria-label="Cerrar chat"
         >
@@ -1943,27 +1947,27 @@ export default function ChatBot() {
         // Cerrado, el botón es la misma cabecera del chat: logo, nombre y estado.
         <button
           onClick={abrirChat}
-          className="fixed bottom-6 right-4 sm:right-6 z-50 flex flex-col items-center gap-1 transition-transform duration-200 hover:-translate-y-0.5"
+          // 01/12/2026: más chico (48 px en vez de 80 + rótulo) y, en el
+          // celular, apoyado arriba de la barra inferior en vez de taparla.
+          className="fixed bottom-[84px] md:bottom-6 right-3 sm:right-6 z-50 flex flex-col items-center transition-transform duration-200 hover:-translate-y-0.5"
           aria-label="Abrir chat con Lucía"
+          title={atencion?.abierto ? "Lucía · en línea" : "Lucía"}
         >
           <span
-            className="relative flex items-center justify-center w-20 h-20 rounded-full bg-white/60 border-[1.5px]"
+            className="relative flex items-center justify-center w-12 h-12 rounded-full bg-white border-[1.5px]"
             style={{ borderColor: "rgba(229,68,95,.35)", boxShadow: "0 10px 30px rgba(229,68,95,.18)" }}
           >
             <LuciaDot
-              size={62}
+              size={38}
               estado={saludoVisible === "guina" ? "guino" : "reposo"}
               saludando={Boolean(saludoVisible)}
             />
             {atencion?.abierto && (
               <span
-                className="absolute bottom-1 right-1 w-3 h-3 rounded-full bg-green-400 border-2"
+                className="absolute bottom-0 right-0 w-3 h-3 rounded-full bg-green-400 border-2"
                 style={{ borderColor: "var(--color-primary-50)" }}
               />
             )}
-          </span>
-          <span className="text-[12px] leading-tight text-gray-600 whitespace-nowrap">
-            {atencion?.abierto ? "Lucía · en línea" : "Lucía"}
           </span>
           {invitacion && (
             <span
