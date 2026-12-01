@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import Hero from "@/components/Hero";
 import CarruselHome from "@/components/CarruselHome";
+import { itemDePropiedad } from "@/lib/itemsHome";
 import PropertyCard from "@/components/PropertyCard";
 import { VISITANTES_PERIODO, PERIODO_TEXTO, DATO_FUENTE } from "@/lib/demandaSitio";
 import SuscripcionForm from "@/components/SuscripcionForm";
@@ -70,30 +71,19 @@ export default async function Home() {
   const enVenta = disponibles.filter((p) =>
     p.modalidad !== "alquiler_permanente" && (p.operation === "venta" || p.operation === "ambas")
   );
-  const TIPOS_HOME = [
-    { slug: "casas", label: "Casas", tipos: ["Casa"] },
-    { slug: "departamentos", label: "Departamentos", tipos: ["Departamento", "Monoambiente"] },
-    { slug: "cabanas", label: "Cabañas", tipos: ["Cabaña", "Cabañas"] },
-    { slug: "lotes", label: "Lotes", tipos: ["Lote"] },
-    { slug: "ph", label: "PH", tipos: ["PH"] },
-  ];
-  const itemsTipos = TIPOS_HOME.map((t) => {
-    const deEseTipo = disponibles.filter((p) => t.tipos.includes(p.type));
-    if (!deEseTipo.length) return null;
-    return {
-      key: t.slug,
-      href: `/propiedades/${t.slug}`,
-      image: deEseTipo[0].image,
-      titulo: t.label,
-      subtitulo: deEseTipo.length === 1 ? "1 disponible" : `${deEseTipo.length} disponibles`,
-    };
-  }).filter(Boolean);
+  // Fila "Esto es para vos": todas las disponibles, en tarjetas chicas, sin
+  // precio ni cantidades (pedido de Milton, 01/12/2026): es una vidriera para
+  // tentar el clic; el detalle está en la grilla de abajo y en la ficha.
+  const itemsParaVos = disponibles.map((p) => {
+    const item = itemDePropiedad(p);
+    return { ...item, precio: null };
+  });
 
   return (
     <div>
       <Hero />
 
-      <CarruselHome titulo="Esto es para vos" items={itemsTipos} chico />
+      <CarruselHome titulo="Esto es para vos" items={itemsParaVos} chico />
       <GrillaHome
         titulo="Oportunidades en venta"
         verTodoHref="/propiedades"
