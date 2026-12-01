@@ -69,8 +69,11 @@ export default function Hero() {
       {/* Aviso de la portada móvil. Antes lo dibujaba ChatBot (01/12/2026) y
           dependía de que el chat estuviera cargado; ahora es de la portada y
           no tiene nada que ver con Lucía, que solo aparece en las fichas. */}
-      <p className="motion-safe:animate-[lucia-message-enter_420ms_ease-out_both] pointer-events-none fixed bottom-[max(84px,calc(76px+env(safe-area-inset-bottom)))] left-4 right-4 z-40 mx-auto w-fit rounded-2xl border border-gray-200 bg-white px-4 py-3 text-center text-sm font-medium leading-snug text-gray-900 shadow-md md:hidden">
-        Los alquileres son permanentes
+      {/* Animación en globals.css (.aviso-alquileres): entra, ondea como una
+          bandera, las letras pasan de negro al rosa institucional con un
+          barrido y a los 5 s se va. Solo CSS: no necesita JavaScript. */}
+      <p role="status" className="aviso-alquileres pointer-events-none fixed bottom-[max(84px,calc(76px+env(safe-area-inset-bottom)))] left-4 right-4 z-40 mx-auto w-fit rounded-2xl border border-gray-200 bg-white px-4 py-3 text-center text-sm font-semibold leading-snug shadow-md md:hidden">
+        <span className="aviso-alquileres-texto">Los alquileres son permanentes</span>
       </p>
     </section>
   );
