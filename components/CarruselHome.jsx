@@ -55,7 +55,7 @@ function Corazon({ propertyId }) {
 function TarjetaTuPropiedad({ ancho, texto }) {
   return (
     <Link href="/vender" className={`group ${ancho} shrink-0 snap-start`}>
-      <div className="flex aspect-square flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-rose-300 bg-rose-50/60 p-4 text-center transition group-hover:border-rose-500 group-hover:bg-rose-50">
+      <div className="flex aspect-[3/4] flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-rose-300 bg-rose-50/60 p-4 text-center transition group-hover:border-rose-500 group-hover:bg-rose-50">
         <span className="flex h-10 w-10 items-center justify-center rounded-full bg-rose-600 text-xl font-bold text-white" aria-hidden="true">+</span>
         <span className="text-sm font-bold leading-snug text-rose-700">Tu propiedad podría estar acá</span>
       </div>
@@ -75,7 +75,9 @@ export default function CarruselHome({ titulo, verTodoHref, items, chico = false
     fila.scrollBy({ left: sentido * fila.clientWidth * 0.8, behavior: "smooth" });
   };
 
-  const ancho = chico ? "w-[130px] sm:w-[150px]" : "w-[170px] sm:w-[200px]";
+  // Más angostas y verticales (3:4): entran más por pantalla y la fila se
+  // ve más llena. Pedido de Milton, 01/12/2026.
+  const ancho = chico ? "w-[112px] sm:w-[130px]" : "w-[132px] sm:w-[156px]";
 
   return (
     <section className="mx-auto max-w-7xl px-4 pt-8 sm:px-6 lg:px-8">
@@ -100,14 +102,14 @@ export default function CarruselHome({ titulo, verTodoHref, items, chico = false
       >
         {items.map((item) => (
           <Link key={item.key} href={item.href} className={`group ${ancho} shrink-0 snap-start`}>
-            <div className="relative aspect-square overflow-hidden rounded-2xl bg-gray-100">
+            <div className="relative aspect-[3/4] overflow-hidden rounded-2xl bg-gray-100">
               {item.image && (
                 <Image
                   src={item.image}
                   alt={item.titulo}
                   fill
                   unoptimized={esRemota(item.image)}
-                  sizes="200px"
+                  sizes="160px"
                   className="object-cover transition-transform duration-500 group-hover:scale-[1.04]"
                 />
               )}

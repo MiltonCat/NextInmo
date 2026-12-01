@@ -93,9 +93,9 @@ export default async function Home() {
     <div>
       <Hero />
 
-      <CarruselHome titulo="Buscá por tipo" items={itemsTipos} chico />
-      <CarruselHome titulo="En venta" verTodoHref="/propiedades" items={enVenta.map(itemDePropiedad)} tuPropiedad="¿Querés vender?" />
-      <CarruselHome titulo="Alquileres permanentes" verTodoHref="/alquileres" items={enAlquiler.map(itemDePropiedad)} tuPropiedad="¿Tenés para alquilar?" />
+      <CarruselHome titulo="Esto es para vos" items={itemsTipos} chico />
+      <CarruselHome titulo="Oportunidades en venta" verTodoHref="/propiedades" items={enVenta.map(itemDePropiedad)} tuPropiedad="¿Querés vender?" />
+      <CarruselHome titulo="Para alquilar ya" verTodoHref="/alquileres" items={enAlquiler.map(itemDePropiedad)} tuPropiedad="¿Tenés para alquilar?" />
 
       {/* Franja para propietarios (01/12/2026): la demanda real del sitio contra
           lo que hay publicado. Los dos números son verdaderos: el de visitas
