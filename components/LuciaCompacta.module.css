@@ -121,6 +121,7 @@
 .compacta :global(.lucia-composer-input):focus-visible { outline: none; }
 .compacta :global(.lucia-send) { width: 34px; height: 34px; min-width: 34px; }
 .compacta :global(.lucia-send):disabled { background: rgba(17, 24, 39, 0.08); color: #9ca3af; }
+.compacta :global(.lucia-mic) { width: 32px; height: 32px; min-width: 32px; }
 
 /* Celular: iPhone hace zoom si el campo tiene menos de 16 px */
 @media (max-width: 767px) {

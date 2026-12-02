@@ -15,6 +15,7 @@ import LuciaGrafico from "@/components/LuciaGrafico";
 import LuciaAudio from "@/components/LuciaAudio";
 import LuciaRespuesta from "@/components/LuciaRespuesta";
 import LuciaVisita from "@/components/LuciaVisita";
+import { useDictado } from "@/hooks/useDictado";
 import { pideVisita } from "@/lib/visitaLucia.mjs";
 import compactaStyles from "@/components/LuciaCompacta.module.css";
 import dynamic from "next/dynamic";
@@ -2096,6 +2097,16 @@ export default function ChatBot() {
 
 function LuciaComposer({ onSubmit, disabled, initialText, onEscribiendo }) {
   const [text, setText] = useState(initialText);
+  // Micrófono también dentro del chat (02/12/2026): antes solo estaba en la
+  // barra, que se bloquea al abrirse Lucía, y se podía dictar una sola vez.
+  const dictado = useDictado({
+    onParcial: (parcial) => setText(parcial),
+    onFinal: (frase) => {
+      setText("");
+      if (!disabled) onSubmit(frase);
+      else setText(frase);
+    },
+  });
 
   const submit = (event) => {
     event.preventDefault();
@@ -2113,15 +2124,28 @@ function LuciaComposer({ onSubmit, disabled, initialText, onEscribiendo }) {
         value={text}
         onChange={(event) => {
           setText(event.target.value);
+          dictado.limpiarAviso();
           onEscribiendo?.(Boolean(event.target.value.trim()));
         }}
         onFocus={(event) => onEscribiendo?.(Boolean(event.target.value.trim()))}
         onBlur={() => onEscribiendo?.(false)}
-        placeholder="Escribile a Lucía..."
+        placeholder={dictado.escuchando ? "Te escucho…" : dictado.procesando ? "Entendiendo…" : dictado.aviso || "Escribile a Lucía..."}
         aria-label="Mensaje para Lucía"
         maxLength={300}
         className="lucia-composer-input min-w-0 flex-1"
       />
+      {dictado.disponible && !text.trim() && (
+        <button
+          type="button"
+          onClick={dictado.escuchando ? dictado.parar : dictado.empezar}
+          disabled={dictado.procesando}
+          aria-label={dictado.escuchando ? "Dejar de escuchar" : "Hablarle a Lucía"}
+          aria-pressed={dictado.escuchando}
+          className={`lucia-mic ${dictado.escuchando ? "lucia-mic-activo" : ""}`}
+        >
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3" /><path d="M5 10a7 7 0 0014 0" /><path d="M12 17v4" /></svg>
+        </button>
+      )}
       <button
         type="submit"
         disabled={disabled || !text.trim()}

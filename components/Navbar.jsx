@@ -148,7 +148,7 @@ export default function Navbar() {
         autoFocus={autoFocus}
         enterKeyHint="search"
         aria-label="Qué estás buscando"
-        placeholder={dictado.escuchando ? "Te escucho…" : dictado.aviso ? dictado.aviso : luciaAbierta ? "Seguí la charla con Lucía" : "Buscá o preguntale a Lucía…"}
+        placeholder={dictado.escuchando ? "Te escucho…" : dictado.procesando ? "Entendiendo…" : dictado.aviso ? dictado.aviso : luciaAbierta ? "Seguí la charla con Lucía" : "Buscá o preguntale a Lucía…"}
         className="flex-1 min-w-0 bg-transparent py-1.5 text-base md:text-sm text-gray-900 outline-none placeholder:text-gray-400"
       />
       {/* El botón de buscar es Lucía (02/12/2026, pedido de Milton): mira
@@ -157,6 +157,7 @@ export default function Navbar() {
         <button
           type="button"
           onClick={dictado.escuchando ? dictado.parar : dictado.empezar}
+          disabled={dictado.procesando}
           aria-label={dictado.escuchando ? "Dejar de escuchar" : "Buscar por voz"}
           aria-pressed={dictado.escuchando}
           className={`flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full transition-colors ${dictado.escuchando ? "animate-pulse bg-rose-600 text-white" : "text-gray-500 hover:bg-gray-100"}`}

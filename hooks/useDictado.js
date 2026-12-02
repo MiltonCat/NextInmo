@@ -1,32 +1,67 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 
-// Dictado por voz para el buscador de Lucía (02/12/2026). Usa el
-// reconocimiento de voz que trae el navegador (Web Speech API): Chrome en
-// Android y en la compu, Safari en iPhone. No manda audio a ningún servidor
-// nuestro. Donde no existe, `disponible` es false y el micrófono no se dibuja.
+// Dictado por voz para el buscador y el chat de Lucía (02/12/2026).
 //
-// onParcial recibe el texto mientras la persona habla (para verlo en la barra)
-// y onFinal la frase entera cuando termina, que es cuando se le manda a Lucía.
+// Dos caminos:
+// - "navegador": el reconocimiento que trae el navegador (Web Speech API).
+//   Chrome en Android y en la compu. Muestra el texto mientras se habla.
+// - "grabacion": en iPhone (Safari exige Siri activado y Chrome de iPhone no
+//   tiene reconocimiento) y en navegadores sin Web Speech. Graba la frase,
+//   corta sola cuando la persona se calla y la manda a /api/lucia-dictado,
+//   que devuelve el texto. El audio no se guarda.
+//
+// onParcial recibe el texto mientras la persona habla (solo en "navegador") y
+// onFinal la frase entera cuando termina, que es cuando se le manda a Lucía.
+
+const MAX_GRABACION_MS = 12_000;   // una búsqueda no dura más que esto
+const SILENCIO_PARA_CORTAR_MS = 1_400;
+const ESPERA_SIN_VOZ_MS = 6_000;   // si no habló nada, corta y avisa
+const UMBRAL_VOZ = 0.02;           // RMS a partir del cual se considera que habla
+
+function esIOS() {
+  if (typeof navigator === "undefined") return false;
+  return /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+}
+
+function elegirModo() {
+  if (typeof window === "undefined") return null;
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const puedeGrabar = Boolean(navigator.mediaDevices?.getUserMedia && window.MediaRecorder);
+  if (SR && !esIOS()) return "navegador";
+  if (puedeGrabar) return "grabacion";
+  return SR ? "navegador" : null;
+}
+
+function tipoDeAudio() {
+  for (const tipo of ["audio/mp4", "audio/webm;codecs=opus", "audio/webm", "audio/ogg"]) {
+    if (window.MediaRecorder?.isTypeSupported?.(tipo)) return tipo;
+  }
+  return "";
+}
+
 export function useDictado({ onParcial, onFinal } = {}) {
-  const [disponible, setDisponible] = useState(false);
+  const [modo, setModo] = useState(null);
   const [escuchando, setEscuchando] = useState(false);
+  const [procesando, setProcesando] = useState(false);
   // Qué salió mal, en palabras para la persona. Antes un error dejaba el
   // botón quieto sin explicar nada («hablo y nada», Milton 02/12/2026).
   const [aviso, setAviso] = useState("");
   const recRef = useRef(null);
+  const grabRef = useRef(null);
   const cbRef = useRef({ onParcial, onFinal });
   useEffect(() => { cbRef.current = { onParcial, onFinal }; });
 
   useEffect(() => {
-    const SR = typeof window !== "undefined" && (window.SpeechRecognition || window.webkitSpeechRecognition);
-    setDisponible(Boolean(SR));
-    return () => { try { recRef.current?.abort(); } catch {} };
+    setModo(elegirModo());
+    return () => {
+      try { recRef.current?.abort(); } catch {}
+      grabRef.current?.cancelar?.();
+    };
   }, []);
 
-  const empezar = () => {
+  const empezarNavegador = () => {
     const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (!SR || escuchando) return;
     const rec = new SR();
     rec.lang = "es-AR";
     rec.interimResults = true;
@@ -35,7 +70,6 @@ export function useDictado({ onParcial, onFinal } = {}) {
     let final = "";
     let ultimoParcial = "";
     let fallo = false;
-    setAviso("");
     rec.onresult = (e) => {
       let parcial = "";
       for (let i = e.resultIndex; i < e.results.length; i++) {
@@ -74,7 +108,120 @@ export function useDictado({ onParcial, onFinal } = {}) {
     try { rec.start(); } catch { setEscuchando(false); }
   };
 
-  const parar = () => { try { recRef.current?.stop(); } catch {} };
+  const empezarGrabacion = async () => {
+    // El AudioContext se crea dentro del toque: en iPhone, creado después de
+    // un await queda suspendido y no mide nada.
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    const ctx = Ctx ? new Ctx() : null;
+    setEscuchando(true);
+    let stream;
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
+    } catch (e) {
+      setEscuchando(false);
+      try { ctx?.close(); } catch {}
+      setAviso(
+        e?.name === "NotAllowedError"
+          ? "Permití el micrófono para este sitio (en iPhone: Ajustes › Safari › Micrófono)."
+          : "No encuentro un micrófono en este dispositivo."
+      );
+      return;
+    }
 
-  return { disponible, escuchando, empezar, parar, aviso, limpiarAviso: () => setAviso("") };
+    const tipo = tipoDeAudio();
+    const grabador = new MediaRecorder(stream, tipo ? { mimeType: tipo } : undefined);
+    const partes = [];
+    let cancelado = false;
+    let habloAlgo = false;
+    let ultimoSonido = Date.now();
+    const inicio = Date.now();
+    let reloj = null;
+
+    const soltar = () => {
+      clearInterval(reloj);
+      stream.getTracks().forEach((t) => t.stop());
+      try { ctx?.close(); } catch {}
+    };
+    const cortar = () => { if (grabador.state === "recording") grabador.stop(); };
+
+    // Corte automático por silencio, para que alcance con hablar.
+    if (ctx) {
+      try {
+        const analizador = ctx.createAnalyser();
+        analizador.fftSize = 1024;
+        ctx.createMediaStreamSource(stream).connect(analizador);
+        const muestras = new Float32Array(analizador.fftSize);
+        reloj = setInterval(() => {
+          analizador.getFloatTimeDomainData(muestras);
+          let suma = 0;
+          for (const m of muestras) suma += m * m;
+          const ahora = Date.now();
+          if (Math.sqrt(suma / muestras.length) > UMBRAL_VOZ) { habloAlgo = true; ultimoSonido = ahora; }
+          if (habloAlgo && ahora - ultimoSonido > SILENCIO_PARA_CORTAR_MS) cortar();
+          else if (!habloAlgo && ahora - inicio > ESPERA_SIN_VOZ_MS) cortar();
+          else if (ahora - inicio > MAX_GRABACION_MS) cortar();
+        }, 120);
+      } catch {
+        reloj = setTimeout(cortar, MAX_GRABACION_MS);
+      }
+    } else {
+      reloj = setTimeout(cortar, MAX_GRABACION_MS);
+    }
+
+    grabador.ondataavailable = (e) => { if (e.data?.size) partes.push(e.data); };
+    grabador.onstop = async () => {
+      soltar();
+      setEscuchando(false);
+      grabRef.current = null;
+      if (cancelado) return;
+      const audio = new Blob(partes, { type: grabador.mimeType || tipo || "audio/mp4" });
+      if (!audio.size || (ctx && !habloAlgo)) {
+        setAviso("No te escuché. Tocá el micrófono y hablá de nuevo.");
+        return;
+      }
+      setProcesando(true);
+      try {
+        const form = new FormData();
+        form.append("audio", audio, "dictado");
+        const res = await fetch("/api/lucia-dictado/", { method: "POST", body: form });
+        const datos = await res.json().catch(() => ({}));
+        const texto = String(datos?.texto || "").trim();
+        if (res.ok && texto) cbRef.current.onFinal?.(texto);
+        else setAviso(res.status === 429 ? "Muchos dictados seguidos. Esperá un momento o escribí." : "No te entendí. Probá de nuevo o escribí.");
+      } catch {
+        setAviso("No pude enviar el audio. Revisá la conexión o escribí.");
+      } finally {
+        setProcesando(false);
+      }
+    };
+
+    grabRef.current = {
+      parar: cortar,
+      cancelar: () => { cancelado = true; cortar(); soltar(); },
+    };
+    grabador.start();
+  };
+
+  const empezar = () => {
+    if (!modo || escuchando || procesando) return;
+    setAviso("");
+    if (modo === "navegador") empezarNavegador();
+    else empezarGrabacion();
+  };
+
+  const parar = () => {
+    if (modo === "navegador") { try { recRef.current?.stop(); } catch {} }
+    else grabRef.current?.parar?.();
+  };
+
+  return {
+    disponible: Boolean(modo),
+    modo,
+    escuchando,
+    procesando,
+    empezar,
+    parar,
+    aviso,
+    limpiarAviso: () => setAviso(""),
+  };
 }

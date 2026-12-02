@@ -43,13 +43,14 @@ export default function BuscadorPortadaMovil() {
         onClick={() => { if (luciaAbierta) document.querySelector(".lucia-composer-input")?.focus(); }}
         enterKeyHint="send"
         aria-label="Preguntale a Lucía o buscá una propiedad"
-        placeholder={dictado.escuchando ? "Te escucho…" : dictado.aviso ? dictado.aviso : luciaAbierta ? "Seguí la charla con Lucía" : "Empezá tu búsqueda"}
+        placeholder={dictado.escuchando ? "Te escucho…" : dictado.procesando ? "Entendiendo…" : dictado.aviso ? dictado.aviso : luciaAbierta ? "Seguí la charla con Lucía" : "Empezá tu búsqueda"}
         className="w-44 min-w-0 flex-1 rounded-full bg-transparent py-3 text-base font-medium text-gray-900 outline-none placeholder:text-gray-800"
       />
       {dictado.disponible && !luciaAbierta && (
         <button
           type="button"
           onClick={dictado.escuchando ? dictado.parar : dictado.empezar}
+          disabled={dictado.procesando}
           aria-label={dictado.escuchando ? "Dejar de escuchar" : "Buscar por voz"}
           aria-pressed={dictado.escuchando}
           className={`mr-1 flex size-10 shrink-0 items-center justify-center rounded-full transition-colors ${dictado.escuchando ? "animate-pulse bg-rose-600 text-white" : "text-gray-500 hover:bg-gray-100"}`}
