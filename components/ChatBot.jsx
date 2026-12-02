@@ -14,6 +14,8 @@ import { useLucia } from "@/components/LuciaProvider";
 import LuciaGrafico from "@/components/LuciaGrafico";
 import LuciaAudio from "@/components/LuciaAudio";
 import LuciaRespuesta from "@/components/LuciaRespuesta";
+import LuciaVisita from "@/components/LuciaVisita";
+import { pideVisita } from "@/lib/visitaLucia.mjs";
 import compactaStyles from "@/components/LuciaCompacta.module.css";
 import dynamic from "next/dynamic";
 import { crearTasacionParaLucia, resumenTasacionParaMilton } from "@/lib/luciaTasacion.mjs";
@@ -820,6 +822,9 @@ export default function ChatBot() {
   // La invitación comercial aparece una sola vez y únicamente después de una
   // consulta con intención inmobiliaria. Así Lucía ayuda antes de pedir datos.
   const aiLeadInviteShownRef = useRef(false);
+  // Nombre y WhatsApp que la persona ya dejó en esta charla: el pedido de
+  // visita no se los vuelve a pedir (02/12/2026).
+  const contactoRef = useRef(null);
   // La bienvenida del widget viaja en el historial como mensaje de Lucía, así que
   // el modelo no puede saber por ahí si ya habló en la charla. Acá sí se sabe.
   const yaRespondioIaRef = useRef(false);
@@ -1548,6 +1553,52 @@ export default function ChatBot() {
     } catch {}
   };
 
+  // Pedido de visita desde la charla (02/12/2026). Lucía ofrece la propiedad
+  // de la ficha o las que acaba de mostrar; sin ninguna a mano no ofrece nada
+  // (devuelve false) y la frase sigue su camino normal.
+  const candidatosDeVisita = () => {
+    if (ficha?.id != null) {
+      const enCatalogo = dataset.find((p) => String(p.id) === String(ficha.id));
+      return [{ id: ficha.id, title: ficha.titulo, location: enCatalogo?.location || null }];
+    }
+    return lastRecommendationsRef.current.slice(0, 3).map((p) => ({ id: p.id, title: p.title, location: p.location || null }));
+  };
+
+  const ofrecerVisita = (textoDelVisitante = null) => {
+    const propiedades = candidatosDeVisita();
+    if (!propiedades.length) return false;
+    cancelPending();
+    setTyping(false);
+    setMessages((prev) => [
+      ...prev,
+      ...(textoDelVisitante ? [{ role: "user", text: textoDelVisitante }] : []),
+      {
+        role: "bot",
+        text: propiedades.length > 1
+          ? "¡Dale! Elegí cuál, el día y el horario, y Milton te confirma por WhatsApp."
+          : "¡Dale! Elegí el día y el horario, y Milton te confirma por WhatsApp.",
+        visita: { id: crypto.randomUUID(), propiedades },
+      },
+    ]);
+    trackEvent("chatbot_visita_ofrecida", { propiedades: propiedades.length, desde_ficha: Boolean(ficha) });
+    return true;
+  };
+
+  const pedirVisita = ({ propiedad, dia, horario, nombre, telefono }) => {
+    contactoRef.current = { nombre, telefono };
+    setLeadSent(true);
+    registrarConsulta({
+      tipo: "visita",
+      nombre,
+      telefono,
+      mensaje: `Pidió visitar la propiedad desde Lucía: ${dia}, ${horario} hs.`,
+      property_id: propiedad.id,
+      property_title: propiedad.title,
+      detalle: { origen: "chatbot", ubicacion: propiedad.location || null, dia, horario: `${horario} hs` },
+    });
+    trackEvent("chatbot_visita_pedida", { property_id: propiedad.id });
+  };
+
   const handleText = (text) => {
     // 01/12/2026: el tasador salió del sitio hasta que el motor de m² Patagonia
     // se pueda integrar, y el sitio no ofrece tasaciones. Lucía deriva a /vender.
@@ -1571,6 +1622,12 @@ export default function ChatBot() {
     if (tasacionRef.current) {
       registrarSombra(text, "ia_tasacion");
       askLuciaAI(text);
+      return;
+    }
+    // «Quiero verla», «¿puedo ir a visitarla el sábado?»: con una propiedad a
+    // mano, Lucía abre el pedido de visita en vez de contestar con texto.
+    if (pideVisita(text) && ofrecerVisita(text)) {
+      registrarSombra(text, "visita");
       return;
     }
     // En una ficha la pregunta es sobre esa propiedad («¿tiene cochera?»): va
@@ -1674,6 +1731,7 @@ export default function ChatBot() {
   // de los formularios del sitio.
   const handleLeadSubmit = ({ nombre, telefono, email }) => {
     cancelPending();
+    contactoRef.current = { nombre, telefono };
     registrarConsulta({
       tipo: "propiedad",
       nombre,
@@ -1927,6 +1985,15 @@ export default function ChatBot() {
                     </div>
                   )}
 
+                  {msg.visita && (
+                    <LuciaVisita
+                      key={msg.visita.id}
+                      propiedades={msg.visita.propiedades}
+                      contacto={contactoRef.current}
+                      onPedir={pedirVisita}
+                    />
+                  )}
+
                   {msg.comparison?.length > 0 && <LuciaComparison rows={msg.comparison} disabled={typing} onConsult={(rows) => {
                     const chosen = (msg.results || []).filter((property) => rows.some((row) => row.id === property.id));
                     const names = rows.map((row) => {
@@ -1978,7 +2045,9 @@ export default function ChatBot() {
                   )}
                   {msg.aiSuggestions && isLast && !typing && <div className="mt-2 flex flex-wrap gap-2">
                     <QuickReply label={msg.sobreTasacion ? "Entender el rango" : msg.followUp?.includes("zonas") ? "Comparar las zonas" : msg.followUp?.includes("aspectos") ? "Qué debería comparar" : "Contame más"} onClick={() => askLuciaAI(msg.sobreTasacion ? "¿Cómo debo interpretar el rango de mi tasación?" : msg.followUp)} />
-                    <QuickReply label="Buscar propiedades" icono="buscar" onClick={() => handleOption({ label: "Buscar propiedades", next: "ask_goal", reinicia: true }, {})} />
+                    {(ficha || msg.results?.length > 0) && !msg.sobreTasacion
+                      ? <QuickReply label="Agendar visita" icono="calendario" onClick={() => ofrecerVisita("Quiero agendar una visita")} />
+                      : <QuickReply label="Buscar propiedades" icono="buscar" onClick={() => handleOption({ label: "Buscar propiedades", next: "ask_goal", reinicia: true }, {})} />}
                     <QuickReply label={msg.sobreTasacion ? "Revisar con Milton" : "Hablar con Milton"} icono="whatsapp" onClick={() => handleOption({ label: "Hablar con Milton", next: "whatsapp" }, filters)} />
                   </div>}
                   {msg.role === "bot" && isLast && !typing && stepOptions && !msg.aiSuggestions && (
@@ -2406,6 +2475,9 @@ function OpcionIcono({ nombre }) {
   }
   if (nombre === "clima") {
     return <svg {...comun}><circle cx="12" cy="12" r="4" /><path d="M12 2v2" /><path d="M12 20v2" /><path d="M2 12h2" /><path d="M20 12h2" /><path d="M5 5l1.5 1.5" /><path d="M17.5 17.5L19 19" /><path d="M19 5l-1.5 1.5" /><path d="M6.5 17.5L5 19" /></svg>;
+  }
+  if (nombre === "calendario") {
+    return <svg {...comun}><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M16 3v4" /><path d="M8 3v4" /><path d="M3 10h18" /></svg>;
   }
   if (nombre === "reiniciar") {
     return <svg {...comun}><path d="M3 12a9 9 0 019-9 9 9 0 016.7 3H21" /><path d="M21 3v5h-5" /><path d="M21 12a9 9 0 01-9 9 9 9 0 01-6.7-3H3" /><path d="M3 21v-5h5" /></svg>;
