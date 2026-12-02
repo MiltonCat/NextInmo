@@ -140,7 +140,7 @@ export default function Navbar() {
       <input
         type="search"
         value={texto}
-        onChange={(e) => setTexto(e.target.value)}
+        onChange={(e) => { setTexto(e.target.value); dictado.limpiarAviso(); }}
         // Con Lucía abierta la charla sigue en su caja: la barra no se escribe
         // y un clic lleva el cursor al chat.
         readOnly={luciaAbierta}
@@ -148,7 +148,7 @@ export default function Navbar() {
         autoFocus={autoFocus}
         enterKeyHint="search"
         aria-label="Qué estás buscando"
-        placeholder={dictado.escuchando ? "Te escucho…" : luciaAbierta ? "Seguí la charla con Lucía" : "Buscá o preguntale a Lucía…"}
+        placeholder={dictado.escuchando ? "Te escucho…" : dictado.aviso ? dictado.aviso : luciaAbierta ? "Seguí la charla con Lucía" : "Buscá o preguntale a Lucía…"}
         className="flex-1 min-w-0 bg-transparent py-1.5 text-base md:text-sm text-gray-900 outline-none placeholder:text-gray-400"
       />
       {/* El botón de buscar es Lucía (02/12/2026, pedido de Milton): mira

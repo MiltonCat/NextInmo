@@ -38,12 +38,12 @@ export default function BuscadorPortadaMovil() {
         type="search"
         name="search"
         value={texto}
-        onChange={(e) => setTexto(e.target.value)}
+        onChange={(e) => { setTexto(e.target.value); dictado.limpiarAviso(); }}
         readOnly={luciaAbierta}
         onClick={() => { if (luciaAbierta) document.querySelector(".lucia-composer-input")?.focus(); }}
         enterKeyHint="send"
         aria-label="Preguntale a Lucía o buscá una propiedad"
-        placeholder={dictado.escuchando ? "Te escucho…" : luciaAbierta ? "Seguí la charla con Lucía" : "Empezá tu búsqueda"}
+        placeholder={dictado.escuchando ? "Te escucho…" : dictado.aviso ? dictado.aviso : luciaAbierta ? "Seguí la charla con Lucía" : "Empezá tu búsqueda"}
         className="w-44 min-w-0 flex-1 rounded-full bg-transparent py-3 text-base font-medium text-gray-900 outline-none placeholder:text-gray-800"
       />
       {dictado.disponible && !luciaAbierta && (
