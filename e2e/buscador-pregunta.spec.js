@@ -1,7 +1,7 @@
-// El buscador responde preguntas con Lucía (02/12/2026).
-//   - Una PREGUNTA escrita en el buscador se responde debajo, sin ir al
-//     catálogo y sin abrir el chat.
-//   - Una BÚSQUEDA sigue yendo al catálogo filtrado.
+// El buscador es Lucía (02/12/2026).
+//   - Lo que se escribe en el buscador abre el chat de Lucía —el mismo de las
+//     fichas— y la frase llega como primera pregunta.
+//   - Antes de escribir, la portada sigue sin Lucía (ver lucia.spec.js).
 // /api/lucia está mockeado: ningún test llama al modelo real.
 
 import { test, expect, capturarErroresJS } from "./base.js";
@@ -20,35 +20,21 @@ async function mockearLucia(page, pedidos) {
 for (const movil of [false, true]) {
   const nombre = movil ? "celular" : "escritorio";
 
-  test(`el buscador responde una pregunta con Lucía (${nombre})`, async ({ page }) => {
+  test(`el buscador abre a Lucía con la pregunta (${nombre})`, async ({ page }) => {
     if (movil) await page.setViewportSize({ width: 390, height: 844 });
     const errores = capturarErroresJS(page);
     const pedidos = [];
     await mockearLucia(page, pedidos);
 
     await page.goto("/");
+    await expect(page.locator(".lucia-panel, .lucia-panel-buscador")).toHaveCount(0);
     const campo = movil ? page.getByPlaceholder("Empezá tu búsqueda") : page.getByLabel("Qué estás buscando").first();
     await campo.fill("¿conviene comprar ahora?");
     await campo.press("Enter");
 
-    await expect(page.getByText("Respuesta de prueba del buscador.")).toBeVisible();
-    await expect(page).toHaveURL(/\/$/);
-    expect(pedidos.length).toBe(1);
-    expect(pedidos[0].question).toBe("¿conviene comprar ahora?");
+    await expect(page.locator(".lucia-panel, .lucia-panel-buscador")).toBeVisible();
+    await expect(page.locator(".lucia-panel, .lucia-panel-buscador").getByText("Respuesta de prueba del buscador.")).toBeVisible();
+    expect(pedidos.some((p) => p.question === "¿conviene comprar ahora?")).toBe(true);
     expect(errores).toEqual([]);
-  });
-
-  test(`una búsqueda sigue yendo al catálogo (${nombre})`, async ({ page }) => {
-    if (movil) await page.setViewportSize({ width: 390, height: 844 });
-    const pedidos = [];
-    await mockearLucia(page, pedidos);
-
-    await page.goto("/");
-    const campo = movil ? page.getByPlaceholder("Empezá tu búsqueda") : page.getByLabel("Qué estás buscando").first();
-    await campo.fill("casa con pileta");
-    await campo.press("Enter");
-
-    await expect(page).toHaveURL(/\/propiedades\/\?search=casa%20con%20pileta/);
-    expect(pedidos.length).toBe(0);
   });
 }

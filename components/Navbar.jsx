@@ -4,9 +4,7 @@ import { useRouter, usePathname } from "next/navigation";
 import { useState, useEffect, useRef } from "react";
 import { useFavorites } from "@/hooks/useFavorites";
 import { usePerfilVisitante } from "@/hooks/usePerfilVisitante";
-import { interpretarBusqueda } from "@/lib/buscarPropiedades.mjs";
-import { pareceConsulta } from "@/lib/luciaAdvisor.mjs";
-import RespuestaBuscador from "@/components/RespuestaBuscador";
+import { useLucia } from "@/components/LuciaProvider";
 import LuciaDot from "@/components/LuciaDot";
 
 // 01/12/2026: el sitio se redujo a venta y alquiler. Salieron Invertir y
@@ -23,20 +21,6 @@ const SECONDARY_LINKS = [
   { href: "/contacto",  label: "Contacto" },
 ];
 
-// Un ícono de línea por tipo, en vez del emoji con degradado de color que
-// había antes (rosa casa, violeta depto, verde lote, ámbar cabaña). El color
-// no aportaba información —el tipo ya está escrito debajo— y cuatro degradados
-// juntos peleaban con el resto de la barra.
-//
-// Los cuatro íconos ya estaban definidos más abajo en este mismo archivo, sin
-// que nadie los usara. Los campos bg/activeBg/text tampoco se usaban: el render
-// solo leía `ring`.
-const PROP_TYPES = [
-  { type: "Casa", label: "Casa", Icon: HouseIcon },
-  { type: "Departamento", label: "Depto / Mono", Icon: BuildingIcon },
-  { type: "Lote", label: "Lote", Icon: LandIcon },
-  { type: "Cabaña", label: "Cabaña", Icon: CabinIcon },
-];
 
 const CONFETTI_COLORS = ["#E8325A", "#FFD700", "#4ECDC4", "#FF6B6B", "#96CEB4", "#A8D8EA"];
 
@@ -44,9 +28,8 @@ const CONFETTI_COLORS = ["#E8325A", "#FFD700", "#4ECDC4", "#FF6B6B", "#96CEB4", 
 export default function Navbar() {
   const [scrolled, setScrolled]         = useState(false);
   const [openState, setOpenState]       = useState({ pathname: null, menu: false, search: false });
-  const [selectedType, setSelectedType] = useState("");
   const [texto, setTexto]               = useState("");
-  const [pregunta, setPregunta]         = useState(null);
+  const { openLucia, luciaAbierta } = useLucia();
   const [confetti, setConfetti]         = useState([]);
 
   const router   = useRouter();
@@ -61,7 +44,6 @@ export default function Navbar() {
     ? openState
     : { pathname, menu: false, search: false };
   const menuOpen = currentOpenState.menu;
-  const searchOpen = currentOpenState.search;
   const setMenuOpen = (menu) => setOpenState((previous) => ({
     ...(previous.pathname === pathname ? previous : { pathname, menu: false, search: false }),
     menu,
@@ -118,34 +100,27 @@ export default function Navbar() {
     return () => document.removeEventListener("mousedown", onOutside);
   }, []);
 
-  const selectType = (type) => {
-    setSelectedType(type);
-    setSearchOpen(false);
-    router.push(`/propiedades?type=${encodeURIComponent(type)}`);
-  };
+  // El buscador ES Lucía (02/12/2026, pedido de Milton: «que sea Lucía la
+  // que responde, completamente»). Lo que se escribe abre el chat de Lucía
+  // —el mismo de las fichas, con todo: búsqueda en el catálogo, botones,
+  // gráficos, audio, contacto por WhatsApp— y le manda la frase. Nada de una
+  // copia aparte: es una sola Lucía. Las etiquetas «Entendimos» quedan como
+  // atajo directo al catálogo.
+  const tieneTexto = texto.trim().length > 0;
 
-  // Buscador de texto libre (02/12/2026). Antes la barra solo abría las cuatro
-  // categorías y no dejaba escribir. Ahora usa el mismo intérprete que Lucía
-  // (lib/buscarPropiedades.mjs): entiende "casa con pileta", "2 dormitorios
-  // centro" o "hasta 200 mil", y mientras se escribe muestra lo que entendió.
-  // El catálogo (/propiedades) hace la búsqueda y, si la frase habla de
-  // alquiler, pasa solo a esa pestaña.
-  const entendido = interpretarBusqueda(texto);
-  // Pregunta o búsqueda (02/12/2026): «¿conviene comprar ahora?» la responde
-  // Lucía debajo de la barra (RespuestaBuscador); «casa con pileta» va al
-  // catálogo. Decide pareceConsulta(), el mismo criterio del chat.
-  const esPregunta = texto.trim().length > 3 && pareceConsulta(texto);
+  const irAlCatalogo = (frase) => {
+    setSearchOpen(false);
+    router.push(frase ? `/propiedades/?search=${encodeURIComponent(frase)}` : "/propiedades/");
+  };
 
   const enviarBusqueda = (e) => {
     e?.preventDefault();
+    if (luciaAbierta) { document.querySelector(".lucia-composer-input")?.focus(); return; }
     const frase = texto.trim();
-    if (esPregunta) {
-      setPregunta(frase);
-      setSearchOpen(true);
-      return;
-    }
+    if (!frase) { irAlCatalogo(""); return; }
+    openLucia({ question: frase, autoSubmit: true, source: "buscador" });
+    setTexto("");
     setSearchOpen(false);
-    router.push(frase ? `/propiedades/?search=${encodeURIComponent(frase)}` : "/propiedades/");
   };
 
   const campoBusqueda = ({ autoFocus = false } = {}) => (
@@ -158,27 +133,24 @@ export default function Navbar() {
       <input
         type="search"
         value={texto}
-        onChange={(e) => { setTexto(e.target.value); setPregunta(null); setSearchOpen(true); }}
-        onFocus={() => setSearchOpen(true)}
+        onChange={(e) => setTexto(e.target.value)}
+        // Con Lucía abierta la charla sigue en su caja: la barra no se escribe
+        // y un clic lleva el cursor al chat.
+        readOnly={luciaAbierta}
+        onClick={() => { if (luciaAbierta) document.querySelector(".lucia-composer-input")?.focus(); }}
         autoFocus={autoFocus}
         enterKeyHint="search"
         aria-label="Qué estás buscando"
-        placeholder="Buscá una casa o preguntale a Lucía…"
-        className="flex-1 min-w-0 bg-transparent py-1.5 text-sm text-gray-900 outline-none placeholder:text-gray-400"
+        placeholder={luciaAbierta ? "Seguí la charla con Lucía" : "Buscá o preguntale a Lucía…"}
+        className="flex-1 min-w-0 bg-transparent py-1.5 text-base md:text-sm text-gray-900 outline-none placeholder:text-gray-400"
       />
       {/* El botón de buscar es Lucía (02/12/2026, pedido de Milton): mira
           el cursor y, si lo escrito es una pregunta, se pone a escuchar. */}
-      <button type="submit" aria-label={esPregunta ? "Preguntarle a Lucía" : "Buscar"} className="flex-shrink-0 rounded-full transition-transform hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500">
-        <LuciaDot size={36} estado={esPregunta ? "escuchando" : "reposo"} />
+      <button type="submit" aria-label="Preguntarle a Lucía" className="flex-shrink-0 rounded-full transition-transform hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500">
+        <LuciaDot size={36} estado={tieneTexto ? "escuchando" : "reposo"} />
       </button>
     </form>
   );
-
-  const clearType = (e) => {
-    e?.stopPropagation();
-    setSelectedType("");
-    router.push("/propiedades");
-  };
 
   return (
     <>
@@ -235,15 +207,11 @@ export default function Navbar() {
           {/* Lupa compacta — solo visible al scrollear */}
           {scrolled && (
             <button
-              onClick={() => setSearchOpen(!searchOpen)}
-              aria-label="Buscar propiedades"
-              className={`hidden md:flex items-center justify-center w-9 h-9 rounded-full border transition-colors flex-shrink-0 ${
-                searchOpen
-                  ? "border-gray-900 bg-white"
-                  : "border-gray-200 hover:border-gray-400"
-              }`}
+              onClick={() => openLucia({ source: "buscador" })}
+              aria-label="Preguntarle a Lucía"
+              className="hidden md:flex items-center justify-center w-9 h-9 rounded-full border border-gray-200 hover:border-gray-400 transition-colors flex-shrink-0"
             >
-              <LuciaDot size={30} estado={searchOpen ? "escuchando" : "reposo"} />
+              <LuciaDot size={30} estado="reposo" />
             </button>
           )}
 
@@ -358,92 +326,9 @@ export default function Navbar() {
           </div>
         </div>
 
-        {/* Panel de categorías — accesible desde lupa scrolled o trigger fila 2 */}
-        {searchOpen && (
-          <div
-            style={{
-              position: "absolute",
-              top: "100%",
-              left: "50%",
-              transform: "translateX(-50%)",
-              width: "min(calc(100% - 2rem), 36rem)",
-              marginTop: 8,
-              zIndex: 60,
-            }}
-            className="bg-white rounded-2xl shadow-2xl border border-gray-200 overflow-hidden"
-          >
-            <div className="p-4">
-              {/* Con la barra colapsada (al scrollear) el campo vive acá. */}
-              {scrolled && <div className="mb-4">{campoBusqueda({ autoFocus: true })}</div>}
-
-              {pregunta && (
-                <div className="mb-4 max-h-[60vh] overflow-y-auto">
-                  <RespuestaBuscador pregunta={pregunta} />
-                </div>
-              )}
-
-              {!pregunta && esPregunta && (
-                <p className="mb-4 text-sm text-gray-600">
-                  Apretá <strong>Enter</strong> y te responde Lucía.
-                </p>
-              )}
-
-              {!pregunta && !esPregunta && entendido.etiquetas.length > 0 && (
-                <div className="mb-4">
-                  <p className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-2">Entendimos</p>
-                  <div className="flex flex-wrap items-center gap-2">
-                    {entendido.etiquetas.map((etiqueta) => (
-                      <span key={etiqueta.clave} className="inline-flex min-h-8 items-center rounded-full border border-gray-200 bg-gray-50 px-3 text-xs font-medium text-gray-800">
-                        {etiqueta.texto}
-                      </span>
-                    ))}
-                    <button
-                      type="button"
-                      onMouseDown={enviarBusqueda}
-                      className="ml-auto inline-flex min-h-8 items-center rounded-full bg-gray-900 px-4 text-xs font-bold text-white hover:bg-gray-700"
-                    >
-                      Ver propiedades →
-                    </button>
-                  </div>
-                </div>
-              )}
-
-              {/* Con una respuesta de Lucía en pantalla, los tipos sobran. */}
-              {!pregunta && (<>
-              <p className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-3">
-                {texto.trim() ? "O elegí un tipo" : "¿Qué tipo de propiedad buscás?"}
-              </p>
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                {PROP_TYPES.map(({ type, label, Icon }) => {
-                  const active = selectedType === type;
-                  return (
-                    <button
-                      key={type}
-                      onMouseDown={() => selectType(type)}
-                      className={`flex flex-col items-center justify-center gap-2 rounded-xl h-24 sm:h-28 bg-white border transition-colors duration-200 ${
-                        active
-                          ? "border-gray-900 text-gray-900"
-                          : "border-gray-200 text-gray-500 hover:border-gray-400 hover:text-gray-900"
-                      }`}
-                    >
-                      <Icon />
-                      <span className="text-xs font-semibold leading-tight text-center px-1">{label}</span>
-                    </button>
-                  );
-                })}
-              </div>
-              {selectedType && (
-                <button
-                  onMouseDown={clearType}
-                  className="mt-3 w-full text-center text-xs text-gray-500 hover:text-rose-600 font-medium py-2 border-t border-gray-100 transition-colors"
-                >
-                  Ver todas las propiedades
-                </button>
-              )}
-              </>)}
-            </div>
-          </div>
-        )}
+        {/* El panel de categorías que se desplegaba debajo de la barra se sacó
+            el 02/12/2026 (Milton: «ese recuadro no me gusta»). La barra solo
+            escribe; Lucía responde. */}
 
       </div>
     </nav>
@@ -536,44 +421,8 @@ function BurgerIcon({ className }) {
     </svg>
   );
 }
-function XIcon({ className }) {
-  return (
-    <svg xmlns="http://www.w3.org/2000/svg" className={className} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-      <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
-    </svg>
-  );
-}
 
 /* Íconos de tipo de propiedad */
-function HouseIcon() {
-  return (
-    <svg xmlns="http://www.w3.org/2000/svg" className="h-7 w-7" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
-      <path strokeLinecap="round" strokeLinejoin="round" d="M2.25 12l8.954-8.955a1.126 1.126 0 011.591 0L21.75 12M4.5 9.75v10.125c0 .621.504 1.125 1.125 1.125H9.75v-4.875c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21h4.125c.621 0 1.125-.504 1.125-1.125V9.75M8.25 21h8.25" />
-    </svg>
-  );
-}
-function BuildingIcon() {
-  return (
-    <svg xmlns="http://www.w3.org/2000/svg" className="h-7 w-7" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
-      <path strokeLinecap="round" strokeLinejoin="round" d="M3.75 21h16.5M4.5 3h15M5.25 3v18m13.5-18v18M9 6.75h1.5m-1.5 3h1.5m-1.5 3h1.5m3-6H15m-1.5 3H15m-1.5 3H15M9 21v-3.375c0-.621.504-1.125 1.125-1.125h3.75c.621 0 1.125.504 1.125 1.125V21" />
-    </svg>
-  );
-}
-function LandIcon() {
-  return (
-    <svg xmlns="http://www.w3.org/2000/svg" className="h-7 w-7" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
-      <path strokeLinecap="round" strokeLinejoin="round" d="M3.75 6A2.25 2.25 0 016 3.75h2.25A2.25 2.25 0 0110.5 6v2.25a2.25 2.25 0 01-2.25 2.25H6a2.25 2.25 0 01-2.25-2.25V6zM3.75 15.75A2.25 2.25 0 016 13.5h2.25a2.25 2.25 0 012.25 2.25V18a2.25 2.25 0 01-2.25 2.25H6A2.25 2.25 0 013.75 18v-2.25zM13.5 6a2.25 2.25 0 012.25-2.25H18A2.25 2.25 0 0120.25 6v2.25A2.25 2.25 0 0118 10.5h-2.25a2.25 2.25 0 01-2.25-2.25V6zM13.5 15.75a2.25 2.25 0 012.25-2.25H18a2.25 2.25 0 012.25 2.25V18A2.25 2.25 0 0118 20.25h-2.25A2.25 2.25 0 0113.5 18v-2.25z" />
-    </svg>
-  );
-}
-function CabinIcon() {
-  return (
-    <svg xmlns="http://www.w3.org/2000/svg" className="h-7 w-7" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
-      <path strokeLinecap="round" strokeLinejoin="round" d="M12 3L2 10h3v10h14V10h3L12 3z" />
-      <path strokeLinecap="round" strokeLinejoin="round" d="M9 20v-6h6v6" />
-    </svg>
-  );
-}
 function StudioIcon() {
   return (
     <svg xmlns="http://www.w3.org/2000/svg" className="h-7 w-7" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>

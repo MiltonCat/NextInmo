@@ -83,3 +83,16 @@ test("«en el centro» no trae lo que está «cerca del centro» ni lo que dice 
 test("un error de tipeo en la ubicación se sigue tolerando", () => {
   assert.ok(ids(buscarPropiedades(CATALOGO, "depto centrco")).includes(2));
 });
+
+// 02/12/2026: «hola» en la barra llevaba al catálogo. Ahora va al catálogo
+// solo lo que recorta el catálogo y no es pregunta; el resto lo contesta Lucía.
+test("qué va al catálogo y qué contesta Lucía", async () => {
+  const { esBusquedaDeCatalogo } = await import("../lib/buscarPropiedades.mjs");
+  const { pareceConsulta } = await import("../lib/luciaAdvisor.mjs");
+  const catalogo = ["casa con pileta", "departamento en el centro", "2 dormitorios hasta 200 mil", "alquiler", "busco casa hasta 200 mil??",
+    "alquiler centro", "casa con vista al lago", "depto 2 dormitorios con cochera", "quiero alquilar"];
+  const lucia = ["hola", "buenas tardes", "como esta el clima", "¿conviene comprar ahora?", "qué barrio es más tranquilo", "quiero invertir", "hay casas con pileta?",
+    "ayudame a buscar casa", "necesito ayuda para encontrar un depto", "dame opciones de casas", "busco casa para mi familia", "me podes recomendar una casa"];
+  for (const f of catalogo) assert.equal(esBusquedaDeCatalogo(f, { pareceConsulta }), true, f);
+  for (const f of lucia) assert.equal(esBusquedaDeCatalogo(f, { pareceConsulta }), false, f);
+});

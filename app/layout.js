@@ -189,8 +189,9 @@ export default function RootLayout({ children }) {
         />
       </head>
       <body className={`flex flex-col min-h-screen antialiased ${figtree.variable}`}>
-        <Navbar />
+        {/* Navbar va adentro del provider: su buscador abre a Lucía (02/12/2026). */}
         <LuciaProvider>
+          <Navbar />
           <main className="flex-grow pt-[104px] max-md:has-[[data-home-hero]]:pt-0 pb-20 md:pt-[120px] md:pb-0">
             {children}
           </main>

@@ -14,6 +14,7 @@ import { useLucia } from "@/components/LuciaProvider";
 import LuciaGrafico from "@/components/LuciaGrafico";
 import LuciaAudio from "@/components/LuciaAudio";
 import LuciaRespuesta from "@/components/LuciaRespuesta";
+import compactaStyles from "@/components/LuciaCompacta.module.css";
 import dynamic from "next/dynamic";
 import { crearTasacionParaLucia, resumenTasacionParaMilton } from "@/lib/luciaTasacion.mjs";
 import { pideTasacion } from "@/lib/luciaContexto.mjs";
@@ -777,7 +778,37 @@ export default function ChatBot() {
   // `ficha` es la propiedad que la persona está mirando (la registra
   // <PreguntaleALucia> en PropertyDetailClient). Desde el 01/12/2026 Lucía
   // existe solo mientras hay una: sin ficha, el widget no dibuja nada.
-  const { command, ficha } = useLucia();
+  const { command, ficha, setLuciaAbierta } = useLucia();
+  // Avisa al buscador si el chat está abierto: mientras lo esté, la barra no
+  // se puede escribir y la charla sigue en la caja de Lucía (02/12/2026).
+  useEffect(() => { setLuciaAbierta(open); }, [open, setLuciaAbierta]);
+  // Abierta desde el buscador de la barra (02/12/2026): Lucía aparece aunque
+  // no haya ficha. Sin ficha y sin buscador, sigue sin dibujarse.
+  const [desdeBuscador, setDesdeBuscador] = useState(false);
+  // Desde el buscador el panel se abre justo debajo de la barra, más chico y
+  // con cabecera blanca: se lee como la respuesta del buscador, no como un
+  // widget aparte. `topBuscador` es el borde de abajo de la barra visible.
+  const [topBuscador, setTopBuscador] = useState(null);
+  // Alto visible real de la pantalla (visualViewport): en celular se achica
+  // cuando aparece el teclado. El panel del buscador se ajusta a eso para que
+  // la caja de escribir nunca quede tapada.
+  const [altoVisible, setAltoVisible] = useState(null);
+  useEffect(() => {
+    if (!open || !desdeBuscador || typeof window === "undefined") return;
+    const vv = window.visualViewport;
+    const medir = () => setAltoVisible(Math.round(vv ? vv.height : window.innerHeight));
+    medir();
+    vv?.addEventListener("resize", medir);
+    window.addEventListener("resize", medir);
+    return () => { vv?.removeEventListener("resize", medir); window.removeEventListener("resize", medir); };
+  }, [open, desdeBuscador]);
+  // Abierta desde el buscador, el cursor queda en la caja de Lucía: la charla
+  // sigue ahí, no en la barra (que se bloquea mientras el chat esté abierto).
+  useEffect(() => {
+    if (!open || !desdeBuscador || ficha || typing) return;
+    const id = setTimeout(() => document.querySelector(".lucia-panel-buscador .lucia-composer-input")?.focus({ preventScroll: true }), 60);
+    return () => clearTimeout(id);
+  }, [open, desdeBuscador, ficha, typing]);
   const fichaRef = useRef(null);
 
   // Una secuencia de burbujas puede quedar a mitad de camino cuando el
@@ -1588,6 +1619,13 @@ export default function ChatBot() {
 
   const receiveCommand = useEffectEvent((nextCommand) => {
     handledCommandRef.current = nextCommand.id;
+    if (nextCommand.source === "buscador") {
+      setDesdeBuscador(true);
+      const barra = [...document.querySelectorAll('form[role="search"]')]
+        .map((el) => el.getBoundingClientRect())
+        .find((r) => r.height > 0 && r.bottom > 0 && r.top < window.innerHeight);
+      setTopBuscador(barra ? Math.round(barra.bottom + 10) : null);
+    }
     if (nextCommand.tasacion) tasacionRef.current = nextCommand.tasacion;
     abrirChat(nextCommand.source || "internal");
     if (!nextCommand.question) return;
@@ -1732,21 +1770,35 @@ export default function ChatBot() {
     return inicio < messages.length && messages[inicio].role === "bot" ? inicio : -1;
   })();
 
-  if (!ficha) return null;
+  if (!ficha && !desdeBuscador) return null;
+  const enBuscador = desdeBuscador && !ficha && !expanded;
+  // Escritorio: cuadro chico (17,5rem). Celular: usa el alto que queda entre
+  // el buscador y la barra de abajo (o el teclado), con tope de 26rem.
+  const alturaBuscador = (top, alto) => {
+    const celular = typeof window !== "undefined" && window.innerWidth < 768;
+    const disponible = (alto ?? (typeof window !== "undefined" ? window.innerHeight : 700)) - top - (celular ? 92 : 24);
+    const tope = celular ? 416 : 280;
+    return `${Math.max(220, Math.min(tope, disponible))}px`;
+  };
 
   return (
     <>
       {open && (
         <div
-          className={`lucia-panel fixed bottom-[84px] md:bottom-6 left-4 right-4 sm:left-auto sm:right-6 z-50 bg-white rounded-2xl shadow-2xl flex flex-col overflow-hidden border border-gray-100 ${expanded ? "lucia-panel-expanded" : "sm:w-96"}`}
-          style={{ height: expanded ? "min(48rem, calc(100dvh - 200px))" : "min(32rem, 70vh, calc(100dvh - 200px))" }}
+          className={enBuscador
+            ? `lucia-panel-buscador ${compactaStyles.compacta} fixed inset-x-3 mx-auto w-auto max-w-[28rem] z-50 bg-white rounded-3xl flex flex-col overflow-hidden border border-gray-200`
+            : `lucia-panel fixed bottom-[84px] md:bottom-6 left-4 right-4 sm:left-auto sm:right-6 z-50 bg-white rounded-2xl shadow-2xl flex flex-col overflow-hidden border border-gray-100 ${expanded ? "lucia-panel-expanded" : "sm:w-96"}`}
+          style={enBuscador
+            ? { top: topBuscador ?? 112, height: alturaBuscador(topBuscador ?? 112, altoVisible), boxShadow: "0 18px 48px -12px rgba(17,24,39,.22), 0 2px 6px rgba(17,24,39,.06)" }
+            : { height: expanded ? "min(48rem, calc(100dvh - 200px))" : "min(32rem, 70vh, calc(100dvh - 200px))" }}
         >
           <div
-            className="lucia-header px-4 py-3 flex items-center justify-between gap-2"
+            className={`lucia-header ${enBuscador ? "lucia-header-compacto px-3 py-2" : "px-4 py-3"} flex items-center justify-between gap-2`}
+            style={enBuscador ? { background: "white", borderBottomColor: "#f1f1f3" } : undefined}
           >
             <div className="flex items-center gap-3 min-w-0">
               <div className="relative flex-shrink-0">
-                <LuciaDot size={44} estado={estadoCara} hablando={hablando} label="Lucía" />
+                <LuciaDot size={enBuscador ? 26 : 44} estado={estadoCara} hablando={hablando} label="Lucía" />
                 {atencion?.abierto && (
                   <span
                     className="absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full bg-green-400 border-2"
@@ -1783,11 +1835,13 @@ export default function ChatBot() {
           </div>
 
           {/* De qué propiedad se habla: la persona no tiene que explicarlo. */}
-          <p className="border-b border-gray-100 bg-gray-50 px-4 py-2 text-xs text-gray-600 truncate" title={ficha.titulo}>
-            Sobre: <span className="font-semibold text-gray-900">{ficha.titulo}</span>
-          </p>
+          {ficha && (
+            <p className="border-b border-gray-100 bg-gray-50 px-4 py-2 text-xs text-gray-600 truncate" title={ficha.titulo}>
+              Sobre: <span className="font-semibold text-gray-900">{ficha.titulo}</span>
+            </p>
+          )}
 
-          <div ref={messagesBoxRef} className="lucia-conversation flex-1 overflow-y-auto p-3 space-y-4">
+          <div ref={messagesBoxRef} style={enBuscador ? { background: "white" } : undefined} className="lucia-conversation flex-1 overflow-y-auto p-3 space-y-4">
             {messages.map((msg, i) => {
               const isLast = i === messages.length - 1;
               const stepOptions = msg.stepKey ? STEPS[msg.stepKey]?.options : null;

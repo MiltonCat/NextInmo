@@ -12,6 +12,9 @@ export default function LuciaProvider({ children }) {
   // PropertyDetailClient y la borra al desmontarse. Lleva solo id y título:
   // los datos de la propiedad los busca el servidor por id, no el navegador.
   const [ficha, setFicha] = useState(null);
+  // Si el chat está abierto (02/12/2026). Lo usa el buscador de la barra: con
+  // Lucía abierta, la charla sigue en la caja del chat y la barra se bloquea.
+  const [luciaAbierta, setLuciaAbierta] = useState(false);
   const registrarFicha = useCallback((datos) => {
     setFicha((actual) => (actual?.id === datos?.id ? actual : datos));
   }, []);
@@ -33,7 +36,7 @@ export default function LuciaProvider({ children }) {
     });
   };
 
-  return <LuciaContext.Provider value={{ command, openLucia, ficha, registrarFicha, soltarFicha }}>{children}</LuciaContext.Provider>;
+  return <LuciaContext.Provider value={{ command, openLucia, ficha, registrarFicha, soltarFicha, luciaAbierta, setLuciaAbierta }}>{children}</LuciaContext.Provider>;
 }
 
 export function useLucia() {
