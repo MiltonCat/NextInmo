@@ -92,8 +92,8 @@ const nextConfig = {
           { key: "X-Frame-Options", value: "DENY" },
           // No filtrar URLs completas propias a sitios externos.
           { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
-          // APIs del navegador que el sitio no usa: negadas explícitamente.
-          { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), payment=(), usb=()" },
+          // APIs del navegador: solo el micrófono (dictado del buscador), y solo para este sitio.
+          { key: "Permissions-Policy", value: "camera=(), microphone=(self), geolocation=(), payment=(), usb=()" },
           {
             key: "Content-Security-Policy",
             value: "frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'",
