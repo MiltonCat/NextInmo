@@ -1777,8 +1777,8 @@ export default function ChatBot() {
   const alturaBuscador = (top, alto) => {
     const celular = typeof window !== "undefined" && window.innerWidth < 768;
     const disponible = (alto ?? (typeof window !== "undefined" ? window.innerHeight : 700)) - top - (celular ? 92 : 24);
-    const tope = celular ? 416 : 280;
-    return `${Math.max(220, Math.min(tope, disponible))}px`;
+    const tope = celular ? 300 : 280;
+    return `${Math.max(200, Math.min(tope, disponible))}px`;
   };
 
   return (
@@ -1808,18 +1808,20 @@ export default function ChatBot() {
               </div>
               <div className="min-w-0">
                 <p className="font-semibold text-sm leading-tight">Lucía</p>
-                <p className="lucia-header-subtitle text-xs leading-tight truncate">
+                {!enBuscador && <p className="lucia-header-subtitle text-xs leading-tight truncate">
                   {atencion === null
                     ? "Catalán Propiedades"
                     : atencion.abierto
                       ? `En línea · Milton atiende hasta las ${atencion.cierra}`
                       : `Milton atiende ${atencion.proximo}`}
-                </p>
+                </p>}
               </div>
             </div>
             <div className="flex items-center gap-1 flex-shrink-0">
-              <button type="button" onClick={() => setExpanded((value) => !value)} aria-label={expanded ? "Reducir chat" : "Ampliar chat"} aria-pressed={expanded} className="lucia-header-action">{expanded ? "↙" : "↗"}</button>
-              {clima && (
+              {/* Desde el buscador la cabecera es mínima: Lucía y la × (Milton,
+                  02/12/2026: «se ve mal la parte de arriba»). */}
+              {!enBuscador && <button type="button" onClick={() => setExpanded((value) => !value)} aria-label={expanded ? "Reducir chat" : "Ampliar chat"} aria-pressed={expanded} className="lucia-header-action">{expanded ? "↙" : "↗"}</button>}
+              {clima && !enBuscador && (
                 <button
                   onClick={climaDesdeHeader}
                   title={`San Martín de los Andes: ${clima.ahora.temperatura}°${clima.ahora.estado ? `, ${clima.ahora.estado}` : ""}`}
@@ -1829,7 +1831,7 @@ export default function ChatBot() {
                   {clima.ahora.temperatura}°
                 </button>
               )}
-              <button onClick={resetChat} className="lucia-header-action" title="Reiniciar chat">↺</button>
+              {!enBuscador && <button onClick={resetChat} className="lucia-header-action" title="Reiniciar chat">↺</button>}
               <button onClick={() => setOpen(false)} className="lucia-header-action" aria-label="Cerrar">×</button>
             </div>
           </div>
@@ -1858,7 +1860,7 @@ export default function ChatBot() {
                     >
                       {msg.role === "bot" ? <LuciaRespuesta texto={msg.text} /> : msg.text}
                       {msg.interrupted && <p className="mt-2 text-xs text-gray-500">Respuesta interrumpida.</p>}
-                      {msg.feedback && msg.recursos?.length > 0 && <div className="mt-2 flex flex-wrap gap-2" aria-label="Fuentes de la respuesta">
+                      {msg.feedback && msg.recursos?.length > 0 && !(enBuscador && /\?\s*$/.test((msg.text || "").trim())) && <div className="mt-2 flex flex-wrap gap-2" aria-label="Fuentes de la respuesta">
                         {msg.recursos.map((source) => <Link key={source.href} href={source.href} onClick={() => setOpen(false)} className="text-xs underline text-primary-700">{source.titulo}</Link>)}
                       </div>}
                     </div>
