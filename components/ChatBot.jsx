@@ -1777,8 +1777,8 @@ export default function ChatBot() {
   const alturaBuscador = (top, alto) => {
     const celular = typeof window !== "undefined" && window.innerWidth < 768;
     const disponible = (alto ?? (typeof window !== "undefined" ? window.innerHeight : 700)) - top - (celular ? 92 : 24);
-    const tope = celular ? 300 : 280;
-    return `${Math.max(200, Math.min(tope, disponible))}px`;
+    const tope = celular ? 320 : 300;
+    return `${Math.max(180, Math.min(tope, disponible))}px`;
   };
 
   return (
@@ -1786,15 +1786,14 @@ export default function ChatBot() {
       {open && (
         <div
           className={enBuscador
-            ? `lucia-panel-buscador ${compactaStyles.compacta} fixed inset-x-3 mx-auto w-auto max-w-[28rem] z-50 bg-white rounded-3xl flex flex-col overflow-hidden border border-gray-200`
+            ? `lucia-panel-buscador ${compactaStyles.compacta} fixed inset-x-3 mx-auto w-auto max-w-[28rem] z-50 flex flex-col overflow-hidden`
             : `lucia-panel fixed bottom-[84px] md:bottom-6 left-4 right-4 sm:left-auto sm:right-6 z-50 bg-white rounded-2xl shadow-2xl flex flex-col overflow-hidden border border-gray-100 ${expanded ? "lucia-panel-expanded" : "sm:w-96"}`}
           style={enBuscador
-            ? { top: topBuscador ?? 112, height: alturaBuscador(topBuscador ?? 112, altoVisible), boxShadow: "0 18px 48px -12px rgba(17,24,39,.22), 0 2px 6px rgba(17,24,39,.06)" }
+            ? { top: topBuscador ?? 112, maxHeight: alturaBuscador(topBuscador ?? 112, altoVisible) }
             : { height: expanded ? "min(48rem, calc(100dvh - 200px))" : "min(32rem, 70vh, calc(100dvh - 200px))" }}
         >
           <div
             className={`lucia-header ${enBuscador ? "lucia-header-compacto px-3 py-2" : "px-4 py-3"} flex items-center justify-between gap-2`}
-            style={enBuscador ? { background: "white", borderBottomColor: "#f1f1f3" } : undefined}
           >
             <div className="flex items-center gap-3 min-w-0">
               <div className="relative flex-shrink-0">
@@ -1843,7 +1842,7 @@ export default function ChatBot() {
             </p>
           )}
 
-          <div ref={messagesBoxRef} style={enBuscador ? { background: "white" } : undefined} className="lucia-conversation flex-1 overflow-y-auto p-3 space-y-4">
+          <div ref={messagesBoxRef} className="lucia-conversation flex-1 overflow-y-auto p-3 space-y-4">
             {messages.map((msg, i) => {
               const isLast = i === messages.length - 1;
               const stepOptions = msg.stepKey ? STEPS[msg.stepKey]?.options : null;

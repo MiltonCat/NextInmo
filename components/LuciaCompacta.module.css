@@ -1,89 +1,134 @@
 /* Lucía abierta desde el buscador (02/12/2026): versión chica y moderna.
    Vive en un módulo y no en globals.css para no tocar el chat de las fichas:
    todo cuelga de .compacta, que solo se pone cuando el panel viene del
-   buscador. */
+   buscador.
+
+   Idea: una tarjeta de vidrio que crece con la charla (alto automático, con
+   tope), respuestas como texto limpio sin globo, la pregunta en una píldora
+   con el degradado de la marca y la caja de escribir en una sola píldora con
+   el botón de enviar adentro. */
 
 .compacta {
-  font-size: 13px;
-  animation: desplegar 0.22s cubic-bezier(0.2, 0.8, 0.2, 1);
+  font-size: 13.5px;
+  background: rgba(255, 255, 255, 0.86);
+  -webkit-backdrop-filter: blur(22px) saturate(180%);
+  backdrop-filter: blur(22px) saturate(180%);
+  border: 1px solid rgba(17, 24, 39, 0.07);
+  border-radius: 24px;
+  box-shadow:
+    0 24px 60px -18px rgba(17, 24, 39, 0.28),
+    0 8px 20px -12px rgba(17, 24, 39, 0.12);
+  animation: desplegar 0.28s cubic-bezier(0.16, 1, 0.3, 1);
   transform-origin: top center;
 }
 @keyframes desplegar {
-  from { opacity: 0; transform: translateY(-10px) scale(0.98); filter: blur(4px); }
+  from { opacity: 0; transform: translateY(-12px) scale(0.97); filter: blur(6px); }
   to   { opacity: 1; transform: none; filter: none; }
 }
 
-/* Cabecera mínima */
-.compacta :global(.lucia-header) { background: rgba(255, 255, 255, 0.92); backdrop-filter: blur(8px); border-bottom: 1px solid #f1f1f3; }
-.compacta :global(.lucia-header) p { font-size: 12px; }
-.compacta :global(.lucia-header-subtitle) { font-size: 10.5px; }
-.compacta :global(.lucia-header-action) { min-height: 26px; min-width: 24px; font-size: 16px; }
-.compacta :global(.lucia-weather-chip) { min-height: 24px; padding: 2px 7px; font-size: 11px; }
+/* Cabecera mínima: Lucía y la × */
+.compacta :global(.lucia-header) {
+  background: transparent;
+  border-bottom: 0;
+  padding: 10px 10px 4px 14px !important;
+}
+.compacta :global(.lucia-header) p { font-size: 13px; letter-spacing: -0.01em; }
+.compacta :global(.lucia-header-action) {
+  min-width: 30px; min-height: 30px; font-size: 18px; line-height: 1;
+  border-radius: 999px; color: #6b7280; background: rgba(17, 24, 39, 0.05);
+}
+.compacta :global(.lucia-header-action):hover { background: rgba(17, 24, 39, 0.09); color: #111827; }
 
-/* Conversación: menos aire */
-.compacta :global(.lucia-conversation) { background: white; padding: 10px 12px; }
+/* Conversación: crece con el contenido y scrollea cuando llega al tope */
+.compacta :global(.lucia-conversation) {
+  flex: 0 1 auto !important;
+  min-height: 0;
+  background: transparent;
+  padding: 4px 14px 10px;
+  scrollbar-width: none;
+}
+.compacta :global(.lucia-conversation)::-webkit-scrollbar { display: none; }
 .compacta :global(.lucia-conversation) > * { margin-block: 0 !important; }
-.compacta :global(.lucia-conversation) > * + * { margin-top: 8px !important; }
+.compacta :global(.lucia-conversation) > * + * { margin-top: 10px !important; }
 
-/* Mensajes: entran con un fundido y un leve ascenso */
-.compacta :global(.lucia-message-entry) { animation: entrar 0.32s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+/* Cada mensaje entra con un fundido que pasa de borroso a nítido */
+.compacta :global(.lucia-message-entry) { animation: entrar 0.36s cubic-bezier(0.16, 1, 0.3, 1) both; }
 @keyframes entrar {
-  from { opacity: 0; transform: translateY(6px); filter: blur(3px); }
+  from { opacity: 0; transform: translateY(8px); filter: blur(4px); }
   to   { opacity: 1; transform: none; filter: none; }
 }
-.compacta :global(.lucia-message) { padding: 7px 11px; font-size: 13px; line-height: 1.45; }
-.compacta :global(.lucia-message) p + p { margin-top: 6px; }
+.compacta :global(.lucia-message) { font-size: 13.5px; line-height: 1.5; }
 
-/* La consulta: píldora con el degradado institucional */
+/* La pregunta: píldora con el degradado de la marca */
 .compacta :global(.lucia-message-user) {
-  background: linear-gradient(135deg, var(--color-primary-500), #f43f6e);
+  padding: 7px 13px;
+  background: linear-gradient(135deg, #f43f5e, var(--color-primary-500));
   color: white;
-  border-radius: 16px 16px 4px 16px;
-  box-shadow: 0 4px 14px -6px rgba(225, 29, 72, 0.55);
+  border-radius: 18px 18px 6px 18px;
+  box-shadow: 0 6px 16px -8px rgba(225, 29, 72, 0.6);
 }
 
-/* La respuesta: tarjeta clara, sin borde duro */
+/* La respuesta: texto limpio, sin globo ni borde */
 .compacta :global(.lucia-message-bot) {
-  background: #f7f7f8;
-  border: none;
-  border-radius: 16px 16px 16px 4px;
+  padding: 2px 2px 0;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
   color: #1f2937;
+  max-width: 100% !important;
 }
-
-/* Botones de respuesta rápida más chicos */
-.compacta :global(.lucia-quick-reply) { font-size: 12px; padding: 4px 10px; min-height: 28px; transition: transform 0.15s ease, box-shadow 0.15s ease; }
-.compacta :global(.lucia-quick-reply):hover { transform: translateY(-1px); box-shadow: 0 4px 10px -6px rgba(17, 24, 39, 0.35); }
-
-/* Tarjetas de propiedades y herramientas */
-.compacta :global(.lucia-content-card) { border-radius: 14px; }
-
-/* Caja de escritura en píldora */
-.compacta :global(.lucia-composer) { padding: 8px 10px; border-top: 1px solid #f1f1f3; }
-.compacta :global(.lucia-composer-input) { font-size: 13px; padding-top: 7px; padding-bottom: 7px; }
-.compacta :global(.lucia-send) { width: 32px; height: 32px; min-width: 32px; }
-
-@media (prefers-reduced-motion: reduce) {
-  .compacta, .compacta :global(.lucia-message-entry) { animation: none; }
-}
-
-/* El texto de las respuestas (LuciaRespuesta.module.css trae su propio
-   tamaño y aire): acá se achica todo parejo. */
 .compacta :global(.lucia-message) p,
 .compacta :global(.lucia-message) li,
 .compacta :global(.lucia-message) dt,
-.compacta :global(.lucia-message) dd { font-size: 13px !important; line-height: 1.45 !important; }
+.compacta :global(.lucia-message) dd { font-size: 13.5px !important; line-height: 1.5 !important; }
+.compacta :global(.lucia-message) > div > * + * { margin-top: 6px !important; }
 .compacta :global(.lucia-message) ul,
 .compacta :global(.lucia-message) ol { margin-top: 4px !important; margin-bottom: 4px !important; }
 .compacta :global(.lucia-message) li + li { margin-top: 2px !important; }
-.compacta :global(.lucia-message) > div > * + * { margin-top: 6px !important; }
+.compacta :global(.lucia-message) a { font-size: 12px; }
 
-/* Celular (02/12/2026, «lo importante es que ande muy bien en celular»):
-   - iPhone hace zoom a toda la página si el campo tiene letra de menos de
-     16 px; la caja de escribir va a 16 px.
-   - Botones con área de toque de al menos 36 px. */
+/* Respuestas rápidas: chips finos */
+.compacta :global(.lucia-quick-reply) {
+  font-size: 12px; padding: 5px 11px; min-height: 30px;
+  background: white; border: 1px solid rgba(17, 24, 39, 0.1); color: #374151;
+  border-radius: 999px; box-shadow: 0 1px 2px rgba(17, 24, 39, 0.05);
+  transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+}
+.compacta :global(.lucia-quick-reply):hover { transform: translateY(-1px); border-color: rgba(225, 29, 72, 0.35); box-shadow: 0 6px 14px -8px rgba(17, 24, 39, 0.35); }
+
+.compacta :global(.lucia-content-card) { border-radius: 16px; border-color: rgba(17, 24, 39, 0.08); }
+
+/* Caja de escribir: una sola píldora con el enviar adentro */
+.compacta :global(.lucia-composer) {
+  margin: 4px 10px 10px;
+  padding: 4px 4px 4px 14px !important;
+  gap: 6px !important;
+  background: rgba(17, 24, 39, 0.05);
+  border: 1px solid transparent;
+  border-radius: 999px;
+  transition: background 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+.compacta :global(.lucia-composer):focus-within {
+  background: white;
+  border-color: rgba(225, 29, 72, 0.35);
+  box-shadow: 0 0 0 4px rgba(225, 29, 72, 0.08);
+}
+.compacta :global(.lucia-composer-input) {
+  min-height: 34px; padding: 0; background: transparent; border: 0; border-radius: 0;
+  font-size: 14px; color: #111827;
+}
+.compacta :global(.lucia-composer-input)::placeholder { color: #9ca3af; }
+.compacta :global(.lucia-composer-input):focus-visible { outline: none; }
+.compacta :global(.lucia-send) { width: 34px; height: 34px; min-width: 34px; }
+.compacta :global(.lucia-send):disabled { background: rgba(17, 24, 39, 0.08); color: #9ca3af; }
+
+/* Celular: iPhone hace zoom si el campo tiene menos de 16 px */
 @media (max-width: 767px) {
   .compacta :global(.lucia-composer-input) { font-size: 16px; }
-  .compacta :global(.lucia-send) { width: 38px; height: 38px; min-width: 38px; }
-  .compacta :global(.lucia-header-action) { min-width: 34px; min-height: 34px; }
-  .compacta :global(.lucia-quick-reply) { min-height: 34px; }
+  .compacta :global(.lucia-send) { width: 36px; height: 36px; min-width: 36px; }
+  .compacta :global(.lucia-quick-reply) { min-height: 32px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .compacta, .compacta :global(.lucia-message-entry) { animation: none; }
 }
