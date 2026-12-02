@@ -1,5 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
+import BuscadorPortadaMovil from "@/components/BuscadorPortadaMovil";
 
 // Portada compacta (01/12/2026). Antes medía 620–760 px: en una notebook
 // tapaba la pantalla entera y las propiedades aparecían recién al scrollear.
@@ -38,12 +39,7 @@ export default function Hero() {
             <span className="hidden md:inline">Casas, departamentos y alquileres en San Martín de los Andes</span>
           </h1>
 
-          <form action="/propiedades/" role="search" aria-label="Buscar propiedades" className="flex min-h-14 items-center justify-center rounded-full border border-gray-200 bg-white px-2 shadow-[0_4px_16px_rgba(0,0,0,0.09)] focus-within:ring-2 focus-within:ring-rose-500 md:hidden">
-            <button type="submit" aria-label="Buscar propiedades" className="flex size-11 shrink-0 items-center justify-center rounded-full text-gray-900">
-              <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="size-4"><circle cx="10.5" cy="10.5" r="6.5" /><path d="m16 16 5 5" /></svg>
-            </button>
-            <input type="search" name="search" aria-label="Nombre, barrio o tipo de propiedad" placeholder="Empezá tu búsqueda" className="w-44 min-w-0 rounded-full bg-transparent py-3 text-base font-medium text-gray-900 outline-none placeholder:text-gray-800" />
-          </form>
+          <BuscadorPortadaMovil />
           <p className="hero-fade-in hero-delay-2 mt-3 hidden max-w-xl text-sm leading-relaxed text-white/80 md:block md:text-base">
             Venta y alquiler permanente, con atención directa y acompañamiento hasta la firma.
           </p>

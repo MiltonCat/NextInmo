@@ -5,6 +5,9 @@ import { useState, useEffect, useRef } from "react";
 import { useFavorites } from "@/hooks/useFavorites";
 import { usePerfilVisitante } from "@/hooks/usePerfilVisitante";
 import { interpretarBusqueda } from "@/lib/buscarPropiedades.mjs";
+import { pareceConsulta } from "@/lib/luciaAdvisor.mjs";
+import RespuestaBuscador from "@/components/RespuestaBuscador";
+import LuciaDot from "@/components/LuciaDot";
 
 // 01/12/2026: el sitio se redujo a venta y alquiler. Salieron Invertir y
 // Desarrollos (en 90 días, 27 y 29 usuarios); entra Vender, que es la puerta
@@ -43,6 +46,7 @@ export default function Navbar() {
   const [openState, setOpenState]       = useState({ pathname: null, menu: false, search: false });
   const [selectedType, setSelectedType] = useState("");
   const [texto, setTexto]               = useState("");
+  const [pregunta, setPregunta]         = useState(null);
   const [confetti, setConfetti]         = useState([]);
 
   const router   = useRouter();
@@ -127,10 +131,19 @@ export default function Navbar() {
   // El catálogo (/propiedades) hace la búsqueda y, si la frase habla de
   // alquiler, pasa solo a esa pestaña.
   const entendido = interpretarBusqueda(texto);
+  // Pregunta o búsqueda (02/12/2026): «¿conviene comprar ahora?» la responde
+  // Lucía debajo de la barra (RespuestaBuscador); «casa con pileta» va al
+  // catálogo. Decide pareceConsulta(), el mismo criterio del chat.
+  const esPregunta = texto.trim().length > 3 && pareceConsulta(texto);
 
   const enviarBusqueda = (e) => {
     e?.preventDefault();
     const frase = texto.trim();
+    if (esPregunta) {
+      setPregunta(frase);
+      setSearchOpen(true);
+      return;
+    }
     setSearchOpen(false);
     router.push(frase ? `/propiedades/?search=${encodeURIComponent(frase)}` : "/propiedades/");
   };
@@ -145,16 +158,18 @@ export default function Navbar() {
       <input
         type="search"
         value={texto}
-        onChange={(e) => { setTexto(e.target.value); setSearchOpen(true); }}
+        onChange={(e) => { setTexto(e.target.value); setPregunta(null); setSearchOpen(true); }}
         onFocus={() => setSearchOpen(true)}
         autoFocus={autoFocus}
         enterKeyHint="search"
         aria-label="Qué estás buscando"
-        placeholder="Casa con pileta, 2 dormitorios centro…"
+        placeholder="Buscá una casa o preguntale a Lucía…"
         className="flex-1 min-w-0 bg-transparent py-1.5 text-sm text-gray-900 outline-none placeholder:text-gray-400"
       />
-      <button type="submit" aria-label="Buscar" className="flex-shrink-0 bg-rose-600 hover:bg-rose-500 text-white p-2 rounded-full transition-colors">
-        <MagnifyIcon className="h-4 w-4" />
+      {/* El botón de buscar es Lucía (02/12/2026, pedido de Milton): mira
+          el cursor y, si lo escrito es una pregunta, se pone a escuchar. */}
+      <button type="submit" aria-label={esPregunta ? "Preguntarle a Lucía" : "Buscar"} className="flex-shrink-0 rounded-full transition-transform hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500">
+        <LuciaDot size={36} estado={esPregunta ? "escuchando" : "reposo"} />
       </button>
     </form>
   );
@@ -224,11 +239,11 @@ export default function Navbar() {
               aria-label="Buscar propiedades"
               className={`hidden md:flex items-center justify-center w-9 h-9 rounded-full border transition-colors flex-shrink-0 ${
                 searchOpen
-                  ? "border-gray-900 bg-gray-900 text-white"
-                  : "border-gray-200 text-gray-700 hover:border-gray-400"
+                  ? "border-gray-900 bg-white"
+                  : "border-gray-200 hover:border-gray-400"
               }`}
             >
-              <MagnifyIcon className="h-4 w-4" />
+              <LuciaDot size={30} estado={searchOpen ? "escuchando" : "reposo"} />
             </button>
           )}
 
@@ -361,7 +376,19 @@ export default function Navbar() {
               {/* Con la barra colapsada (al scrollear) el campo vive acá. */}
               {scrolled && <div className="mb-4">{campoBusqueda({ autoFocus: true })}</div>}
 
-              {entendido.etiquetas.length > 0 && (
+              {pregunta && (
+                <div className="mb-4 max-h-[60vh] overflow-y-auto">
+                  <RespuestaBuscador pregunta={pregunta} />
+                </div>
+              )}
+
+              {!pregunta && esPregunta && (
+                <p className="mb-4 text-sm text-gray-600">
+                  Apretá <strong>Enter</strong> y te responde Lucía.
+                </p>
+              )}
+
+              {!pregunta && !esPregunta && entendido.etiquetas.length > 0 && (
                 <div className="mb-4">
                   <p className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-2">Entendimos</p>
                   <div className="flex flex-wrap items-center gap-2">
@@ -381,6 +408,8 @@ export default function Navbar() {
                 </div>
               )}
 
+              {/* Con una respuesta de Lucía en pantalla, los tipos sobran. */}
+              {!pregunta && (<>
               <p className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-3">
                 {texto.trim() ? "O elegí un tipo" : "¿Qué tipo de propiedad buscás?"}
               </p>
@@ -411,6 +440,7 @@ export default function Navbar() {
                   Ver todas las propiedades
                 </button>
               )}
+              </>)}
             </div>
           </div>
         )}
@@ -478,13 +508,6 @@ export default function Navbar() {
 
 /* ── Íconos SVG ── */
 
-function MagnifyIcon({ className }) {
-  return (
-    <svg xmlns="http://www.w3.org/2000/svg" className={className} viewBox="0 0 20 20" fill="currentColor">
-      <path fillRule="evenodd" d="M8 4a4 4 0 100 8 4 4 0 000-8zM2 8a6 6 0 1110.89 3.476l4.817 4.817a1 1 0 01-1.414 1.414l-4.816-4.816A6 6 0 012 8z" clipRule="evenodd" />
-    </svg>
-  );
-}
 function ChevronDownIcon({ className }) {
   return (
     <svg xmlns="http://www.w3.org/2000/svg" className={className} viewBox="0 0 20 20" fill="currentColor">
