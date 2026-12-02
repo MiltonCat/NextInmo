@@ -3,6 +3,7 @@ import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 import PropertyCard from "@/components/PropertyCard";
 import { useRegistrarBusqueda, disponibles } from "@/hooks/useRegistrarBusqueda";
+import { buscarPropiedades, quitarEtiqueta } from "@/lib/buscarPropiedades.mjs";
 
 // Una alquilada que además quedó tildada como reservada cuenta como alquilada.
 function rangoDisponibilidad(p) {
@@ -16,13 +17,13 @@ function AlquileresContent({ properties = [] }) {
   const [sortBy, setSortBy] = useState("default");
   const [searchQuery, setSearchQuery] = useState(searchParams.get("search") || "");
 
-  const filteredProperties = properties
-    .filter((p) => {
-      if (p.modalidad !== "alquiler_permanente") return false;
-      const q = searchQuery.toLowerCase();
-      if (!q) return true;
-      return p.title.toLowerCase().includes(q) || p.location.toLowerCase().includes(q) || p.type.toLowerCase().includes(q);
-    })
+  // Misma búsqueda que el catálogo (lib/buscarPropiedades.mjs, 01/12/2026):
+  // antes acá se comparaba la frase entera contra título, barrio y tipo, sin
+  // acentos ni descripción ni características.
+  const alquileres = properties.filter((p) => p.modalidad === "alquiler_permanente");
+  const busqueda = buscarPropiedades(alquileres, searchQuery);
+  const interpretacion = busqueda.interpretacion;
+  const filteredProperties = [...busqueda.resultados]
     .sort((a, b) => {
       // Disponibles arriba, después reservadas, alquiladas al final.
       // Vale para cualquier orden elegido: el precio ordena dentro de cada grupo.
@@ -39,7 +40,11 @@ function AlquileresContent({ properties = [] }) {
     origen: "alquileres",
     operacion: "alquiler",
     texto: searchQuery,
-    resultados: disponibles(filteredProperties),
+    tipo: interpretacion.filtros.tipos?.[0] || null,
+    precioMin: interpretacion.filtros.precioMin ?? null,
+    precioMax: interpretacion.filtros.precioMax ?? null,
+    dormitoriosMin: interpretacion.filtros.dormitoriosMin ?? null,
+    resultados: busqueda.exactos ? disponibles(filteredProperties) : 0,
   });
 
   return (
@@ -81,6 +86,29 @@ function AlquileresContent({ properties = [] }) {
             className="w-full md:w-96 border border-gray-300 rounded-lg px-4 py-2 focus:ring-2 focus:ring-rose-500 focus:border-rose-500"
           />
         </div>
+
+        {interpretacion.etiquetas.length > 0 && (
+          <div className="mb-4 flex flex-wrap items-center gap-2" aria-label="Lo que entendimos de tu búsqueda">
+            <span className="text-xs text-gray-500">Buscando:</span>
+            {interpretacion.etiquetas.map((etiqueta) => (
+              <button
+                key={etiqueta.clave}
+                type="button"
+                onClick={() => setSearchQuery(quitarEtiqueta(searchQuery, etiqueta.clave))}
+                aria-label={`Quitar ${etiqueta.texto} de la búsqueda`}
+                className="inline-flex min-h-8 items-center gap-1.5 rounded-full border border-gray-200 bg-white px-3 text-xs font-medium text-gray-800 hover:border-gray-400"
+              >
+                {etiqueta.texto}
+                <span aria-hidden="true" className="text-gray-400">×</span>
+              </button>
+            ))}
+          </div>
+        )}
+        {!busqueda.exactos && filteredProperties.length > 0 && (
+          <p className="mb-4 rounded-xl bg-gray-50 px-4 py-3 text-sm text-gray-700">
+            No hay exactamente eso ahora. <strong>Esto es lo más parecido:</strong>
+          </p>
+        )}
 
         {filteredProperties.length > 0 ? (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">

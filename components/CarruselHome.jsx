@@ -101,8 +101,12 @@ export default function CarruselHome({ titulo, verTodoHref, items, chico = false
         ref={filaRef}
         className="-mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto scroll-px-4 px-4 pb-2 [scrollbar-width:none] sm:mx-0 sm:px-0 [&::-webkit-scrollbar]:hidden"
       >
-        {items.map((item) => (
-          <Link key={item.key} href={item.href} className={`group ${ancho} shrink-0 snap-start`}>
+        {items.map((item) => {
+          // Lo vendido o no disponible se muestra pero no se abre, igual que
+          // en el catálogo (PropertyCard): su ficha no existe.
+          const Contenedor = item.cartel && item.cartel !== "Reservada" && item.cartel !== "Alquilada" ? "div" : Link;
+          return (
+          <Contenedor key={item.key} {...(Contenedor === Link ? { href: item.href } : { "aria-label": `${item.titulo} — ${item.cartel}` })} className={`group ${ancho} shrink-0 snap-start`}>
             <div className="relative aspect-square overflow-hidden rounded-2xl bg-gray-100">
               {item.image && (
                 <Image
@@ -114,13 +118,19 @@ export default function CarruselHome({ titulo, verTodoHref, items, chico = false
                   className="object-cover transition-transform duration-500 group-hover:scale-[1.04]"
                 />
               )}
+              {item.cartel && (
+                <span className="absolute inset-0 flex items-center justify-center bg-black/40 text-[11px] font-black uppercase tracking-[0.18em] text-white">
+                  {item.cartel}
+                </span>
+              )}
               {item.propertyId != null && <Corazon propertyId={item.propertyId} />}
             </div>
             <p className="mt-2 text-sm font-semibold leading-snug text-gray-900 line-clamp-1">{item.titulo}</p>
             {item.subtitulo && <p className="text-[13px] leading-snug text-gray-500 line-clamp-1">{item.subtitulo}</p>}
             {item.precio && <p className="mt-0.5 text-[13px] font-semibold text-gray-900">{item.precio}</p>}
-          </Link>
-        ))}
+          </Contenedor>
+          );
+        })}
         {tuPropiedad && <TarjetaTuPropiedad ancho={ancho} texto={tuPropiedad} />}
       </div>
     </section>

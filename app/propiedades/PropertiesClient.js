@@ -5,23 +5,14 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import PropertyCard from "@/components/PropertyCard";
 import { useRegistrarBusqueda, disponibles } from "@/hooks/useRegistrarBusqueda";
+import { buscarPropiedades, quitarEtiqueta } from "@/lib/buscarPropiedades.mjs";
 
 const PropertyMap = dynamic(() => import("@/components/PropertyMap"), { ssr: false });
 
-const ALIASES = {
-  depto: "departamento", deptos: "departamento",
-  dpto: "departamento",  dptos: "departamento",
-  cabana: "cabaña",      cabanas: "cabaña",
-  ph: "ph",
-  casa: "casa",          casas: "casa",
-  lote: "lote",          lotes: "lote",
-  mono: "monoambiente",  monoambiente: "monoambiente",
-};
 
 const normalize = (v) =>
   v.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").trim();
 
-const resolveAlias = (raw) => ALIASES[normalize(raw)] || normalize(raw);
 
 function PropertiesContent({ properties = [], tipoFiltro, tipoLabel }) {
   const searchParams = useSearchParams();
@@ -45,25 +36,23 @@ function PropertiesContent({ properties = [], tipoFiltro, tipoLabel }) {
   const setFilter = (value) => setFilterState({ paramsKey, value });
   const setSearchQuery = (value) => setSearchState({ paramsKey, value });
 
-  const filteredProperties = properties.filter((property) => {
+  // La búsqueda escrita se interpreta con lib/buscarPropiedades.mjs (01/12/2026).
+  // Si la frase dice «alquiler» o «venta», manda sobre la pestaña: quien
+  // escribe «alquiler centro» en la portada no tiene que encontrar la pestaña.
+  const operacionEscrita = buscarPropiedades([], searchQuery).interpretacion.filtros.operacion;
+  const tabEfectivo = operacionEscrita === "alquiler" ? "alquiler_permanente"
+    : operacionEscrita === "venta" ? "venta"
+    : modalidadTab;
+
+  const porFiltros = properties.filter((property) => {
     if (tipoFiltro && !tipoFiltro.includes(property.type)) return false;
-    if (modalidadTab === "alquiler_permanente" && property.modalidad !== "alquiler_permanente") return false;
-    if (modalidadTab === "venta" && property.modalidad === "alquiler_permanente") return false;
+    if (tabEfectivo === "alquiler_permanente" && property.modalidad !== "alquiler_permanente") return false;
+    if (tabEfectivo === "venta" && property.modalidad === "alquiler_permanente") return false;
 
     const operation = searchParams.get("operation");
 
-    const raw = searchQuery.trim();
-    const q   = normalize(raw);
-    const exp = resolveAlias(raw);
-
-    const searchMatch = !q ||
-      normalize(property.title).includes(q) ||
-      normalize(property.location).includes(q) ||
-      normalize(property.type).includes(q) ||
-      normalize(property.type).includes(exp) ||
-      normalize(property.description || "").includes(q) ||
-      (property.features || []).some(f => normalize(f).includes(q));
-
+    // El texto escrito ya no se compara letra por letra acá: lo resuelve
+    // buscarPropiedades() más abajo, con interpretación y sinónimos.
     const normFilter = normalize(filter);
     const normType   = normalize(property.type);
     const typeMatch = filter === "Todos" ||
@@ -97,8 +86,13 @@ function PropertiesContent({ properties = [], tipoFiltro, tipoLabel }) {
 
     const operationMatch = !operation || property.operation === "ambas" || property.operation === operation;
 
-    return searchMatch && typeMatch && priceMatch && minPriceMatch && maxPriceMatch && bedroomsMatch && metersMatch && operationMatch && poolMatch && garageMatch && metersMinMatch;
-  }).sort((a, b) => {
+    return typeMatch && priceMatch && minPriceMatch && maxPriceMatch && bedroomsMatch && metersMatch && operationMatch && poolMatch && garageMatch && metersMinMatch;
+  });
+
+  const busqueda = buscarPropiedades(porFiltros, searchQuery);
+  const interpretacion = busqueda.interpretacion;
+  // Sin orden elegido queda el de la búsqueda (lo que más coincide primero).
+  const filteredProperties = [...busqueda.resultados].sort((a, b) => {
     if (sortBy === "price-asc") return a.price - b.price;
     if (sortBy === "price-desc") return b.price - a.price;
     return 0;
@@ -121,16 +115,18 @@ function PropertiesContent({ properties = [], tipoFiltro, tipoLabel }) {
   };
   useRegistrarBusqueda({
     origen: "catalogo",
-    operacion: modalidadTab === "alquiler_permanente" ? "alquiler" : "venta",
-    tipo: tipoLabel || (filter !== "Todos" ? filter : null),
+    operacion: tabEfectivo === "alquiler_permanente" ? "alquiler" : "venta",
+    tipo: tipoLabel || (filter !== "Todos" ? filter : null) || interpretacion.filtros.tipos?.[0] || null,
     texto: searchQuery,
-    precioMin: numeroParam("priceMin") ?? rangoPrecio.min ?? null,
-    precioMax: numeroParam("priceMax") ?? rangoPrecio.max ?? null,
-    dormitoriosMin: numeroParam("bedrooms"),
+    precioMin: numeroParam("priceMin") ?? rangoPrecio.min ?? interpretacion.filtros.precioMin ?? null,
+    precioMax: numeroParam("priceMax") ?? rangoPrecio.max ?? interpretacion.filtros.precioMax ?? null,
+    dormitoriosMin: numeroParam("bedrooms") ?? interpretacion.filtros.dormitoriosMin ?? null,
     metrosMin: numeroParam("metersMin") ?? numeroParam("meters"),
     piscina: siNoParam("pool"),
     cochera: siNoParam("garage"),
-    resultados: disponibles(filteredProperties),
+    // «Lo más parecido» no responde a lo que pidió: cuenta como 0, que es
+    // justo la demanda sin oferta que interesa medir.
+    resultados: busqueda.exactos ? disponibles(filteredProperties) : 0,
   });
 
   const clearFilters = () => {
@@ -194,7 +190,7 @@ function PropertiesContent({ properties = [], tipoFiltro, tipoLabel }) {
                 key={tab.key}
                 onClick={() => { setModalidadTab(tab.key); setFilter("Todos"); clearFilters(); }}
                 className={`min-h-11 rounded-xl border px-3 text-sm font-bold transition-colors ${
-                  modalidadTab === tab.key
+                  tabEfectivo === tab.key
                     ? "border-rose-500 bg-rose-50 text-rose-600"
                     : "border-gray-200 bg-white text-gray-600"
                 }`}
@@ -238,7 +234,7 @@ function PropertiesContent({ properties = [], tipoFiltro, tipoLabel }) {
               key={tab.key}
               onClick={() => { setModalidadTab(tab.key); setFilter("Todos"); clearFilters(); }}
               className={`px-5 py-2.5 text-sm font-semibold border-b-2 transition-colors -mb-px ${
-                modalidadTab === tab.key
+                tabEfectivo === tab.key
                   ? "border-rose-500 text-rose-500"
                   : "border-transparent text-gray-500 hover:text-gray-800"
               }`}
@@ -306,6 +302,31 @@ function PropertiesContent({ properties = [], tipoFiltro, tipoLabel }) {
             className="w-full md:w-96 border border-gray-300 rounded-lg px-4 py-2 focus:ring-2 focus:ring-rose-500 focus:border-rose-500"
           />
         </div>
+
+        {/* Lo que entendió el buscador, para que la persona vea qué buscó y
+            pueda borrar una parte sin reescribir todo. */}
+        {interpretacion.etiquetas.length > 0 && (
+          <div className="mb-4 flex flex-wrap items-center gap-2" aria-label="Lo que entendimos de tu búsqueda">
+            <span className="text-xs text-gray-500">Buscando:</span>
+            {interpretacion.etiquetas.map((etiqueta) => (
+              <button
+                key={etiqueta.clave}
+                type="button"
+                onClick={() => setSearchQuery(quitarEtiqueta(searchQuery, etiqueta.clave))}
+                aria-label={`Quitar ${etiqueta.texto} de la búsqueda`}
+                className="inline-flex min-h-8 items-center gap-1.5 rounded-full border border-gray-200 bg-white px-3 text-xs font-medium text-gray-800 hover:border-gray-400"
+              >
+                {etiqueta.texto}
+                <span aria-hidden="true" className="text-gray-400">×</span>
+              </button>
+            ))}
+          </div>
+        )}
+        {!busqueda.exactos && filteredProperties.length > 0 && (
+          <p className="mb-4 rounded-xl bg-gray-50 px-4 py-3 text-sm text-gray-700">
+            No hay exactamente eso ahora. <strong>Esto es lo más parecido:</strong>
+          </p>
+        )}
 
         {viewMode === "map" ? (
           <div className="h-[500px] rounded-lg overflow-hidden border">

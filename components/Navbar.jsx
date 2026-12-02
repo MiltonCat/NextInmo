@@ -4,6 +4,7 @@ import { useRouter, usePathname } from "next/navigation";
 import { useState, useEffect, useRef } from "react";
 import { useFavorites } from "@/hooks/useFavorites";
 import { usePerfilVisitante } from "@/hooks/usePerfilVisitante";
+import { interpretarBusqueda } from "@/lib/buscarPropiedades.mjs";
 
 // 01/12/2026: el sitio se redujo a venta y alquiler. Salieron Invertir y
 // Desarrollos (en 90 días, 27 y 29 usuarios); entra Vender, que es la puerta
@@ -41,6 +42,7 @@ export default function Navbar() {
   const [scrolled, setScrolled]         = useState(false);
   const [openState, setOpenState]       = useState({ pathname: null, menu: false, search: false });
   const [selectedType, setSelectedType] = useState("");
+  const [texto, setTexto]               = useState("");
   const [confetti, setConfetti]         = useState([]);
 
   const router   = useRouter();
@@ -118,6 +120,45 @@ export default function Navbar() {
     router.push(`/propiedades?type=${encodeURIComponent(type)}`);
   };
 
+  // Buscador de texto libre (02/12/2026). Antes la barra solo abría las cuatro
+  // categorías y no dejaba escribir. Ahora usa el mismo intérprete que Lucía
+  // (lib/buscarPropiedades.mjs): entiende "casa con pileta", "2 dormitorios
+  // centro" o "hasta 200 mil", y mientras se escribe muestra lo que entendió.
+  // El catálogo (/propiedades) hace la búsqueda y, si la frase habla de
+  // alquiler, pasa solo a esa pestaña.
+  const entendido = interpretarBusqueda(texto);
+
+  const enviarBusqueda = (e) => {
+    e?.preventDefault();
+    const frase = texto.trim();
+    setSearchOpen(false);
+    router.push(frase ? `/propiedades/?search=${encodeURIComponent(frase)}` : "/propiedades/");
+  };
+
+  const campoBusqueda = ({ autoFocus = false } = {}) => (
+    <form
+      onSubmit={enviarBusqueda}
+      role="search"
+      aria-label="Buscar propiedades"
+      className="w-full flex items-center gap-2 pl-4 pr-1.5 py-1 md:py-1.5 bg-white border border-gray-200 rounded-full shadow-md hover:shadow-lg focus-within:shadow-lg transition-shadow"
+    >
+      <input
+        type="search"
+        value={texto}
+        onChange={(e) => { setTexto(e.target.value); setSearchOpen(true); }}
+        onFocus={() => setSearchOpen(true)}
+        autoFocus={autoFocus}
+        enterKeyHint="search"
+        aria-label="Qué estás buscando"
+        placeholder="Casa con pileta, 2 dormitorios centro…"
+        className="flex-1 min-w-0 bg-transparent py-1.5 text-sm text-gray-900 outline-none placeholder:text-gray-400"
+      />
+      <button type="submit" aria-label="Buscar" className="flex-shrink-0 bg-rose-600 hover:bg-rose-500 text-white p-2 rounded-full transition-colors">
+        <MagnifyIcon className="h-4 w-4" />
+      </button>
+    </form>
+  );
+
   const clearType = (e) => {
     e?.stopPropagation();
     setSelectedType("");
@@ -180,7 +221,7 @@ export default function Navbar() {
           {scrolled && (
             <button
               onClick={() => setSearchOpen(!searchOpen)}
-              aria-label="Buscar por tipo"
+              aria-label="Buscar propiedades"
               className={`hidden md:flex items-center justify-center w-9 h-9 rounded-full border transition-colors flex-shrink-0 ${
                 searchOpen
                   ? "border-gray-900 bg-gray-900 text-white"
@@ -288,7 +329,7 @@ export default function Navbar() {
           </div>
         </div>
 
-        {/* ── Fila 2 — selector de tipo estilo Airbnb, colapsa al scrollear ── */}
+        {/* ── Fila 2 — buscador de texto libre estilo Airbnb, colapsa al scrollear ── */}
         <div style={{
           maxHeight: scrolled ? "0px" : "60px",
           opacity: scrolled ? 0 : 1,
@@ -298,28 +339,7 @@ export default function Navbar() {
         }}>
           <div className="pb-2 md:pb-3 max-w-xl mx-auto">
 
-            {/* Trigger */}
-            <button
-              onClick={() => setSearchOpen(!searchOpen)}
-              className="w-full flex items-center gap-3 px-4 py-2 md:py-2.5 bg-white border border-gray-200 rounded-full shadow-md hover:shadow-lg transition-shadow text-left"
-            >
-              <span className={`flex-1 text-sm ${selectedType ? "text-gray-900 font-medium" : "text-gray-400"}`}>
-                {selectedType ? selectedType : "¿Qué tipo de propiedad buscás?"}
-              </span>
-              {selectedType ? (
-                <span
-                  role="button"
-                  onClick={clearType}
-                  className="flex-shrink-0 text-gray-400 hover:text-gray-700 transition-colors"
-                >
-                  <XIcon className="h-3.5 w-3.5" />
-                </span>
-              ) : (
-                <span className="flex-shrink-0 bg-rose-600 text-white p-2 rounded-full">
-                  <MagnifyIcon className="h-4 w-4" />
-                </span>
-              )}
-            </button>
+            {campoBusqueda()}
           </div>
         </div>
 
@@ -338,7 +358,32 @@ export default function Navbar() {
             className="bg-white rounded-2xl shadow-2xl border border-gray-200 overflow-hidden"
           >
             <div className="p-4">
-              <p className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-3">¿Qué tipo de propiedad buscás?</p>
+              {/* Con la barra colapsada (al scrollear) el campo vive acá. */}
+              {scrolled && <div className="mb-4">{campoBusqueda({ autoFocus: true })}</div>}
+
+              {entendido.etiquetas.length > 0 && (
+                <div className="mb-4">
+                  <p className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-2">Entendimos</p>
+                  <div className="flex flex-wrap items-center gap-2">
+                    {entendido.etiquetas.map((etiqueta) => (
+                      <span key={etiqueta.clave} className="inline-flex min-h-8 items-center rounded-full border border-gray-200 bg-gray-50 px-3 text-xs font-medium text-gray-800">
+                        {etiqueta.texto}
+                      </span>
+                    ))}
+                    <button
+                      type="button"
+                      onMouseDown={enviarBusqueda}
+                      className="ml-auto inline-flex min-h-8 items-center rounded-full bg-gray-900 px-4 text-xs font-bold text-white hover:bg-gray-700"
+                    >
+                      Ver propiedades →
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              <p className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-3">
+                {texto.trim() ? "O elegí un tipo" : "¿Qué tipo de propiedad buscás?"}
+              </p>
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                 {PROP_TYPES.map(({ type, label, Icon }) => {
                   const active = selectedType === type;

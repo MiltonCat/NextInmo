@@ -67,14 +67,20 @@ export default async function Home() {
   // 01/12/2026: la home muestra el catálogo en filas horizontales de tarjetas
   // chicas (estilo "Destinos para vos" de Airbnb): tipos, venta y alquiler.
   // Entran 5–6 por pantalla y todo lo disponible queda a un deslizamiento.
-  const enAlquiler = disponibles.filter((p) => p.modalidad === "alquiler_permanente");
-  const enVenta = disponibles.filter((p) =>
+  // 02/12/2026 (pedido de Milton): lo vendido, alquilado o no disponible
+  // también se muestra, DESPUÉS de lo disponible y con su cartel. Ocupa lugar
+  // en la vidriera y muestra que acá las propiedades se mueven. Los números de
+  // "propiedades publicadas" siguen contando solo `disponibles`.
+  const fueraDeMercado = properties.filter((p) => !disponibles.includes(p));
+  const conVendidas = [...disponibles, ...fueraDeMercado];
+  const enAlquiler = conVendidas.filter((p) => p.modalidad === "alquiler_permanente");
+  const enVenta = conVendidas.filter((p) =>
     p.modalidad !== "alquiler_permanente" && (p.operation === "venta" || p.operation === "ambas")
   );
   // Fila "Esto es para vos": todas las disponibles, en tarjetas chicas, sin
   // precio ni cantidades (pedido de Milton, 01/12/2026): es una vidriera para
   // tentar el clic; el detalle está en la grilla de abajo y en la ficha.
-  const itemsParaVos = disponibles.map((p) => {
+  const itemsParaVos = conVendidas.map((p) => {
     const item = itemDePropiedad(p);
     return { ...item, precio: null };
   });
