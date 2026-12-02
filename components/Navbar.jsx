@@ -5,6 +5,7 @@ import { useState, useEffect, useRef } from "react";
 import { useFavorites } from "@/hooks/useFavorites";
 import { usePerfilVisitante } from "@/hooks/usePerfilVisitante";
 import { useLucia } from "@/components/LuciaProvider";
+import { useDictado } from "@/hooks/useDictado";
 import LuciaDot from "@/components/LuciaDot";
 
 // 01/12/2026: el sitio se redujo a venta y alquiler. Salieron Invertir y
@@ -107,6 +108,12 @@ export default function Navbar() {
   // copia aparte: es una sola Lucía. Las etiquetas «Entendimos» quedan como
   // atajo directo al catálogo.
   const tieneTexto = texto.trim().length > 0;
+  // Micrófono (02/12/2026): se habla, el texto aparece en la barra y al
+  // terminar la frase va sola a Lucía.
+  const dictado = useDictado({
+    onParcial: setTexto,
+    onFinal: (frase) => { openLucia({ question: frase, autoSubmit: true, source: "buscador" }); setTexto(""); },
+  });
 
   const irAlCatalogo = (frase) => {
     setSearchOpen(false);
@@ -141,11 +148,22 @@ export default function Navbar() {
         autoFocus={autoFocus}
         enterKeyHint="search"
         aria-label="Qué estás buscando"
-        placeholder={luciaAbierta ? "Seguí la charla con Lucía" : "Buscá o preguntale a Lucía…"}
+        placeholder={dictado.escuchando ? "Te escucho…" : luciaAbierta ? "Seguí la charla con Lucía" : "Buscá o preguntale a Lucía…"}
         className="flex-1 min-w-0 bg-transparent py-1.5 text-base md:text-sm text-gray-900 outline-none placeholder:text-gray-400"
       />
       {/* El botón de buscar es Lucía (02/12/2026, pedido de Milton): mira
           el cursor y, si lo escrito es una pregunta, se pone a escuchar. */}
+      {dictado.disponible && !luciaAbierta && (
+        <button
+          type="button"
+          onClick={dictado.escuchando ? dictado.parar : dictado.empezar}
+          aria-label={dictado.escuchando ? "Dejar de escuchar" : "Buscar por voz"}
+          aria-pressed={dictado.escuchando}
+          className={`flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full transition-colors ${dictado.escuchando ? "animate-pulse bg-rose-600 text-white" : "text-gray-500 hover:bg-gray-100"}`}
+        >
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="h-[17px] w-[17px]"><rect x="9" y="2" width="6" height="12" rx="3" /><path d="M5 10a7 7 0 0014 0" /><path d="M12 17v4" /></svg>
+        </button>
+      )}
       <button type="submit" aria-label="Preguntarle a Lucía" className="flex-shrink-0 rounded-full transition-transform hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500">
         <LuciaDot size={36} estado={tieneTexto ? "escuchando" : "reposo"} />
       </button>

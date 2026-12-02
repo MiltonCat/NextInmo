@@ -1,4 +1,7 @@
-// Lucía vive solo en las fichas (01/12/2026). Este flujo protege eso:
+// Lucía vive solo en las fichas (01/12/2026). Este flujo protege eso.
+// Desde el 02/12/2026 el buscador de la barra también abre a Lucía, pero solo
+// cuando alguien escribe (ver buscador-pregunta.spec.js): lo que se cuida acá
+// es que no haya acceso propio de Lucía ni panel abierto sin que se lo pidan:
 //   - la portada y el listado no la muestran (ni botón flotante ni banner);
 //   - en la ficha, «Preguntale a Lucía» abre el chat con el título visible y
 //     la pregunta viaja con el id de la propiedad (los datos los busca el
@@ -50,7 +53,7 @@ for (const movil of [false, true]) {
     const errores = capturarErroresJS(page);
 
     await page.goto("/");
-    await expect(page.getByRole("button", { name: /Lucía/ })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: /^Preguntale a Lucía/ })).toHaveCount(0);
     await expect(page.locator(".lucia-panel")).toHaveCount(0);
     if (movil) {
       await expect(page.getByText("Los alquileres son permanentes")).toBeVisible();
@@ -59,7 +62,7 @@ for (const movil of [false, true]) {
 
     await page.goto("/propiedades/");
     await expect(page.locator(TARJETA).first()).toBeVisible();
-    await expect(page.getByRole("button", { name: /Lucía/ })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: /^Preguntale a Lucía/ })).toHaveCount(0);
 
     expect(errores).toEqual([]);
   });
@@ -110,7 +113,7 @@ for (const movil of [false, true]) {
     await page.getByRole("link", { name: "Catalán Propiedades" }).filter({ visible: true }).first().dispatchEvent("click");
     await expect(page).toHaveURL(/\/$/);
     await expect(page.locator(".lucia-panel")).toHaveCount(0);
-    await expect(page.getByRole("button", { name: /Lucía/ })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: /^Preguntale a Lucía/ })).toHaveCount(0);
 
     expect(errores).toEqual([]);
   });
