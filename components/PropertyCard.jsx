@@ -83,11 +83,15 @@ function PropertyCard({ property }) {
             NO DISPONIBLE
           </span>
         ) : (
-          (isFeatured || property.alquilada || property.reservada) && (
+          (isFeatured || property.alquilada || property.reservada || property.proximamente) && (
             <div className="absolute left-3 top-11 flex flex-col items-start gap-1.5">
               {property.alquilada ? (
                 <span className="rounded-full bg-gray-900/85 px-2.5 py-1 text-xs font-medium text-white backdrop-blur-sm">
                   Alquilada
+                </span>
+              ) : property.proximamente ? (
+                <span className="rounded-full bg-rose-600 px-2.5 py-1 text-xs font-semibold text-white">
+                  Próximamente
                 </span>
               ) : property.reservada ? (
                 <span className="rounded-full bg-gray-900/85 px-2.5 py-1 text-xs font-medium text-white backdrop-blur-sm">

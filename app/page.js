@@ -71,8 +71,11 @@ export default async function Home() {
   // también se muestra, DESPUÉS de lo disponible y con su cartel. Ocupa lugar
   // en la vidriera y muestra que acá las propiedades se mueven. Los números de
   // "propiedades publicadas" siguen contando solo `disponibles`.
+  // «Próximamente» (02/12/2026): tienen su propia fila arriba de todo y no se
+  // repiten en las demás. Tampoco cuentan como publicadas.
+  const proximamente = disponibles.filter((p) => p.proximamente);
   const fueraDeMercado = properties.filter((p) => !disponibles.includes(p));
-  const conVendidas = [...disponibles, ...fueraDeMercado];
+  const conVendidas = [...disponibles.filter((p) => !p.proximamente), ...fueraDeMercado];
   const enAlquiler = conVendidas.filter((p) => p.modalidad === "alquiler_permanente");
   const enVenta = conVendidas.filter((p) =>
     p.modalidad !== "alquiler_permanente" && (p.operation === "venta" || p.operation === "ambas")
@@ -89,6 +92,14 @@ export default async function Home() {
     <div>
       <Hero />
 
+      {proximamente.length > 0 && (
+        <GrillaHome
+          titulo="Próximamente: miralas antes que nadie"
+          verTodoHref="/propiedades"
+          propiedades={proximamente}
+          tuPropiedad="¿La tuya puede ser la próxima?"
+        />
+      )}
       <CarruselHome titulo="Esto es para vos" items={itemsParaVos} chico />
       <GrillaHome
         titulo="Oportunidades en venta"
@@ -115,7 +126,7 @@ export default async function Home() {
             </h2>
             <p className="mt-4 max-w-xl text-sm leading-relaxed text-gray-300 sm:text-base">
               {VISITANTES_PERIODO} personas entraron a esta web {PERIODO_TEXTO} buscando dónde vivir en
-              San Martín de los Andes. Hoy tenemos {disponibles.length} propiedades publicadas.
+              San Martín de los Andes. Hoy tenemos {disponibles.length - proximamente.length} propiedades publicadas.
               Si la tuya estuviera acá, la estarían viendo.
             </p>
             <div className="mt-6 flex flex-wrap gap-3">
@@ -145,7 +156,7 @@ export default async function Home() {
               <p className="mt-1 text-xs leading-snug text-gray-400">personas buscando, {PERIODO_TEXTO}</p>
             </div>
             <div className="rounded-2xl bg-white/5 p-5 ring-1 ring-white/10">
-              <p className="text-3xl font-black text-rose-400 sm:text-4xl">{disponibles.length}</p>
+              <p className="text-3xl font-black text-rose-400 sm:text-4xl">{disponibles.length - proximamente.length}</p>
               <p className="mt-1 text-xs leading-snug text-gray-400">propiedades publicadas hoy</p>
             </div>
             <p className="col-span-2 text-[11px] text-gray-500">Fuente de las visitas: {DATO_FUENTE}.</p>

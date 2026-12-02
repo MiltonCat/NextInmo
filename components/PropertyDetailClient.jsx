@@ -5,6 +5,7 @@ import Image from "next/image";
 import Lightbox from "@/components/Lightbox";
 import PhotoTour from "@/components/PhotoTour";
 import VisitScheduler from "@/components/VisitScheduler";
+import AvisameProximamente from "@/components/AvisameProximamente";
 import PropertyInquiry from "@/components/PropertyInquiry";
 import PropertySheet from "@/components/PropertySheet";
 import SimuladorCuota from "@/components/SimuladorCuota";
@@ -176,6 +177,7 @@ export default function PropertyDetailClient({ property }) {
           <span className="text-gray-300 text-sm ml-2">— Esta propiedad ya no está disponible. Consultanos por opciones similares.</span>
         </div>
       )}
+      {property.proximamente && !property.alquilada && <AvisameProximamente property={property} />}
       {property.reservada && (
         <div className="bg-gray-600 text-white text-center py-3 px-4">
           <span className="font-bold tracking-wide text-sm">PROPIEDAD RESERVADA</span>

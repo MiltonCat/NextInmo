@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import BuscadorPortadaMovil from "@/components/BuscadorPortadaMovil";
+import AtajosBusqueda from "@/components/AtajosBusqueda";
 
 // Portada compacta (01/12/2026). Antes medía 620–760 px: en una notebook
 // tapaba la pantalla entera y las propiedades aparecían recién al scrollear.
@@ -40,6 +41,7 @@ export default function Hero() {
           </h1>
 
           <BuscadorPortadaMovil />
+          <AtajosBusqueda className="mt-3 md:hidden" />
           <p className="hero-fade-in hero-delay-2 mt-3 hidden max-w-xl text-sm leading-relaxed text-white/80 md:block md:text-base">
             Venta y alquiler permanente, con atención directa y acompañamiento hasta la firma.
           </p>
@@ -59,6 +61,7 @@ export default function Hero() {
               <span className="md:hidden">Alquilar</span><span className="hidden md:inline">Ver alquileres</span>
             </Link>
           </div>
+          <AtajosBusqueda oscuro className="mt-4 hidden md:flex" />
         </div>
       </div>
 

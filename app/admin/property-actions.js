@@ -60,6 +60,9 @@ async function buildRowFromForm(formData) {
     vendida: bool(formData.get("vendida")),
     alquilada: bool(formData.get("alquilada")),
     reservada: bool(formData.get("reservada")),
+    // Próximamente (02/12/2026): se muestra antes de publicarse, con «Avisame».
+    // Necesita la columna de docs/sql/proximamente_2026-12.sql.
+    proximamente: bool(formData.get("proximamente")),
   };
 
   row.modalidad = row.operation === "alquiler" ? "alquiler_permanente" : row.operation;

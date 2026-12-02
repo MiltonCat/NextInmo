@@ -159,6 +159,9 @@ export default function PropertyForm({ action, property = null }) {
           <label className="flex items-center gap-2 text-sm text-gray-700">
             <input type="checkbox" name="alquilada" defaultChecked={!!p.alquilada} /> Alquilada
           </label>
+          <label className="flex items-center gap-2 text-sm font-semibold text-rose-700" title="Se muestra antes de publicarse, con un botón para que la gente se anote">
+            <input type="checkbox" name="proximamente" defaultChecked={!!p.proximamente} /> Próximamente
+          </label>
         </div>
       </section>
 
