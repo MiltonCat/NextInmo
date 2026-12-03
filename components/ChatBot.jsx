@@ -21,7 +21,7 @@ import compactaStyles from "@/components/LuciaCompacta.module.css";
 import dynamic from "next/dynamic";
 import { crearTasacionParaLucia, resumenTasacionParaMilton } from "@/lib/luciaTasacion.mjs";
 import { pideTasacion } from "@/lib/luciaContexto.mjs";
-import { esSaludoDeFiestas } from "@/lib/temporada";
+import { esSaludoDeFiestas, esTemporadaDeVisitantes } from "@/lib/temporada";
 const LuciaTasador = dynamic(() => import("@/components/LuciaTasador"), { loading: () => <p>Preparando el tasador…</p> });
 import {
   comparisonRows,
@@ -876,7 +876,7 @@ export default function ChatBot() {
       const ultima = i === bubbles.length - 1;
       setMessages((prev) => [
         ...prev,
-        { role: "bot", text: bubble.text, clima: bubble.clima, results: bubble.results, recursos: bubble.recursos, listado: bubble.listado, comparison: bubble.comparison, grafico: bubble.grafico, feedback: bubble.feedback, aiSuggestions: bubble.aiSuggestions, sobreTasacion: bubble.sobreTasacion, stepKey: ultima ? stepKey : undefined },
+        { role: "bot", text: bubble.text, clima: bubble.clima, results: bubble.results, recursos: bubble.recursos, listado: bubble.listado, comparison: bubble.comparison, grafico: bubble.grafico, feedback: bubble.feedback, aiSuggestions: bubble.aiSuggestions, sobreTasacion: bubble.sobreTasacion, enSanMartin: bubble.enSanMartin, stepKey: ultima ? stepKey : undefined },
       ]);
       if (ultima) setTyping(false);
     }
@@ -1068,12 +1068,17 @@ export default function ChatBot() {
   const saludar = () => {
     cancelPending();
     yaRespondioIaRef.current = false;
+    // En temporada alta (15/12 al 28/2) mucha gente mira casas estando de
+    // vacaciones en San Martín: en la ficha, Lucía pregunta si está acá y, si
+    // dice que sí, le abre la agenda de visitas (03/12/2026, decisión de Milton).
     const saludo = ficha
-      ? [soy(), "Preguntame lo que quieras de esta propiedad: dormitorios, cochera, superficie, condiciones…"]
+      ? esTemporadaDeVisitantes()
+        ? [soy(), { text: "¿Estás en San Martín estos días? Esta casa la podés ver en persona. Y si no, preguntame lo que quieras de ella.", enSanMartin: true }]
+        : [soy(), "Preguntame lo que quieras de esta propiedad: dormitorios, cochera, superficie, condiciones…"]
       : contextualGreeting(pathname);
     setActiveStep("welcome");
     sendBot(
-      saludo.map((text, i) => ({ text, delay: i === 0 ? 350 : beat() })),
+      saludo.map((b, i) => ({ ...(typeof b === "string" ? { text: b } : b), delay: i === 0 ? 350 : beat() })),
       "welcome"
     );
   };
@@ -2062,6 +2067,22 @@ export default function ChatBot() {
                       : <QuickReply label="Buscar propiedades" icono="buscar" onClick={() => handleOption({ label: "Buscar propiedades", next: "ask_goal", reinicia: true }, {})} />}
                     <QuickReply label={msg.sobreTasacion ? "Revisar con Milton" : "Hablar con Milton"} icono="whatsapp" onClick={() => handleOption({ label: "Hablar con Milton", next: "whatsapp" }, filters)} />
                   </div>}
+                  {msg.enSanMartin && isLast && !typing && (
+                    <div className="mt-2 flex flex-wrap gap-2">
+                      <QuickReply label="Sí, estoy acá" icono="calendario" onClick={() => {
+                        trackEvent("chatbot_en_san_martin", { respuesta: "si" });
+                        ofrecerVisita("Sí, estoy en San Martín");
+                      }} />
+                      <QuickReply label="No, estoy lejos" onClick={() => {
+                        trackEvent("chatbot_en_san_martin", { respuesta: "no" });
+                        setMessages((prev) => [
+                          ...prev,
+                          { role: "user", text: "No, estoy lejos" },
+                          { role: "bot", text: "Dale. Preguntame lo que quieras de esta casa: dormitorios, cochera, superficie, condiciones… Y si después venís, la agendamos." },
+                        ]);
+                      }} />
+                    </div>
+                  )}
                   {msg.role === "bot" && isLast && !typing && stepOptions && !msg.aiSuggestions && (
                     <div className="mt-2 flex flex-wrap gap-1.5 pl-1">
                       {stepOptions
