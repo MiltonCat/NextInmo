@@ -4,6 +4,7 @@ import { requireUser } from "@/lib/auth";
 import { getPropertyByIdAdmin } from "@/lib/adminDb";
 import { editProperty } from "../../property-actions";
 import PropertyForm from "../../PropertyForm";
+import AvisoPorCorreo from "../../AvisoPorCorreo";
 
 export const dynamic = "force-dynamic";
 
@@ -25,6 +26,7 @@ export default async function EditarPropiedadPage({ params }) {
       </header>
       <div className="max-w-3xl mx-auto px-4 py-6">
         <PropertyForm action={editProperty} property={property} />
+        <AvisoPorCorreo property={property} />
       </div>
     </main>
   );

@@ -4,11 +4,12 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { after } from "next/server";
 import { requireUser } from "@/lib/auth";
-import { notifyUsersAboutNewProperty } from "@/lib/emailNuevaPropiedad";
+import { notifyUsersAboutNewProperty, avisarPropiedad, destinatariosDelAviso } from "@/lib/emailNuevaPropiedad";
 import { barrioDePropiedad } from "@/lib/barrios";
 import { conPortadaDeFoto, normalizeImageEntry, soloFotos } from "@/lib/photoImages";
 import {
   getNextIds,
+  getPropertyByIdAdmin,
   insertProperty,
   updateProperty as dbUpdate,
   deleteProperty as dbDelete,
@@ -214,4 +215,72 @@ export async function removeProperty(formData) {
   await dbDelete(id);
   revalidatePublic();
   redirect("/admin");
+}
+
+
+// Aviso por correo de una propiedad ya publicada, desde su ficha en el panel.
+// Tres pasos, en este orden:
+//   "contar"  → solo calcula a quién le llegaría; no manda nada.
+//   "prueba"  → manda UN correo a la dirección que escribe Milton.
+//   "real"    → manda a todos; exige tildar la confirmación.
+// El envío real corre en after(): con varias decenas de correos la página no
+// puede quedar colgada. El resultado final queda en Vercel → Logs
+// ("[avisarPropiedad]").
+export async function avisoPorCorreo(prevState, formData) {
+  await requireUser();
+  const id = num(formData.get("id"));
+  const modo = str(formData.get("modo"));
+  if (!id) return { error: "Falta el identificador de la propiedad." };
+
+  let property;
+  try {
+    property = await getPropertyByIdAdmin(id);
+  } catch (e) {
+    return { error: `No se pudo leer la propiedad: ${e.message}` };
+  }
+  if (!property) return { error: "No existe esa propiedad." };
+  if (property.vendida || property.alquilada || property.reservada) {
+    return { error: "La propiedad figura como vendida, alquilada o reservada: no se avisa." };
+  }
+
+  try {
+    if (modo === "contar") {
+      const d = await destinatariosDelAviso(property);
+      return { modo, barrio: d.barrio, favoritos: d.favoritos.length, suscriptores: d.suscriptores.length };
+    }
+
+    if (modo === "prueba") {
+      const email = str(formData.get("emailPrueba"));
+      if (!email || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) {
+        return { error: "Escribí un correo válido para la prueba." };
+      }
+      const r = await avisarPropiedad(property, { soloA: email });
+      return { ...r, emailPrueba: email };
+    }
+
+    if (modo === "real") {
+      if (!bool(formData.get("confirmo"))) {
+        return { error: "Tildá la confirmación antes de mandar a todos." };
+      }
+      const d = await destinatariosDelAviso(property);
+      after(async () => {
+        try {
+          await avisarPropiedad(property);
+        } catch (e) {
+          console.error(`[avisarPropiedad] propiedad ${id}: falló el envío`, e);
+        }
+      });
+      return {
+        modo: "real",
+        enCurso: true,
+        barrio: d.barrio,
+        favoritos: d.favoritos.length,
+        suscriptores: d.suscriptores.length,
+      };
+    }
+
+    return { error: "Acción desconocida." };
+  } catch (e) {
+    return { error: e.message };
+  }
 }
