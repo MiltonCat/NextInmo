@@ -4,8 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { after } from "next/server";
 import { requireUser } from "@/lib/auth";
-import { notifyUsersAboutNewProperty, avisarPropiedad, destinatariosDelAviso } from "@/lib/emailNuevaPropiedad";
-import { barrioDePropiedad } from "@/lib/barrios";
+import { avisarPropiedad, destinatariosDelAviso } from "@/lib/emailNuevaPropiedad";
 import { conPortadaDeFoto, normalizeImageEntry, soloFotos } from "@/lib/photoImages";
 import {
   getNextIds,
@@ -139,12 +138,9 @@ function revalidatePublic() {
 // espera un correo y no llega, el log dice exactamente por qué.
 function motivoParaNoAvisar(row, pidioAviso) {
   if (!pidioAviso) return "el aviso quedó destildado en el formulario";
-  // Igual que el resto del sitio: vale el barrio elegido a mano y también el
-  // deducido de la Ubicación, que es lo que hace la opción "Deducir de la
-  // ubicación" del formulario.
-  if (!barrioDePropiedad(row)) {
-    return `no se pudo determinar el barrio (campo vacío y la ubicación "${row.location || ""}" no permite deducirlo)`;
-  }
+  // Sin barrio igual se avisa: los suscriptores no dependen del barrio, solo
+  // el grupo de favoritos queda vacío.
+  if (row.proximamente) return "está marcada como próximamente";
   if (row.vendida) return "está marcada como vendida";
   if (row.alquilada) return "está marcada como alquilada";
   if (row.reservada) return "está marcada como reservada";
@@ -178,10 +174,12 @@ export async function createProperty(prevState, formData) {
   } else {
     after(async () => {
       try {
-        const r = await notifyUsersAboutNewProperty(row);
+        // Favoritos del barrio + suscriptores interesados en ese tipo de
+        // operación (ver avisarPropiedad).
+        const r = await avisarPropiedad(row);
         console.log(
-          `[alta de propiedad ${row.id}] aviso enviado a ${r.enviados} de ${r.destinatarios} personas ` +
-            `con favoritos en "${barrioDePropiedad(row)?.slug}".`
+          `[alta de propiedad ${row.id}] aviso: ${r.favoritos} por favoritos en "${r.barrio || "sin barrio"}", ` +
+            `${r.suscriptores} suscriptores, ${r.enviados} enviados, ${r.fallidos} fallidos.`
         );
       } catch (e) {
         console.error(`[alta de propiedad ${row.id}] falló el aviso por correo:`, e);

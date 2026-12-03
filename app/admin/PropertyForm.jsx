@@ -185,13 +185,14 @@ export default function PropertyForm({ action, property = null }) {
             />
             <span>
               <span className="block text-sm font-semibold text-gray-900">
-                Avisar por correo a quienes guardaron favoritos en este barrio
+                Avisar por correo a los suscriptores y a quienes guardaron favoritos en este barrio
               </span>
               <span className="mt-1 block text-sm leading-relaxed text-gray-600">
-                Sale un correo con la foto y el precio a cada persona con
-                propiedades guardadas en el mismo barrio. Requiere que el campo
-                Barrio esté completo. No se envía nada si marcaste la propiedad
-                como vendida, alquilada o reservada.
+                Sale un correo con la foto y el precio apenas se guarda. Un
+                alquiler les llega a los suscriptores que buscan alquilar; una
+                venta, a los que buscan comprar o invertir. Los que solo miran o
+                no indicaron interés reciben los dos. No se envía nada si la marcaste como
+                vendida, alquilada, reservada o próximamente.
               </span>
             </span>
           </label>
