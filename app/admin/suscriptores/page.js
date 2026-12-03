@@ -3,6 +3,7 @@ import { requireUser } from "@/lib/auth";
 import { getSubscribers } from "@/lib/suscriptores";
 import { signOut } from "../actions";
 import SubscriberList from "./SubscriberList";
+import EscribirCorreo from "./EscribirCorreo";
 
 // El panel siempre muestra datos frescos (no cacheado).
 export const dynamic = "force-dynamic";
@@ -36,6 +37,7 @@ export default async function SuscriptoresPage() {
       </header>
 
       <div className="max-w-5xl mx-auto px-4 py-6">
+        <EscribirCorreo subscribers={subscribers} />
         <SubscriberList subscribers={subscribers} />
       </div>
     </main>
