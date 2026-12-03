@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { after } from "next/server";
 import { requireUser } from "@/lib/auth";
 import { deleteSubscriber } from "@/lib/suscriptores";
-import { INTERESES, destinatarios, enviarASuscriptores } from "@/lib/emailSuscriptores";
+import { INTERESES, destinatarios, enviarASuscriptores, adjuntos } from "@/lib/emailSuscriptores";
 
 export async function removeSubscriber(formData) {
   await requireUser();
@@ -33,11 +33,18 @@ export async function escribirASuscriptores(prevState, formData) {
 
     if (!asunto) return { error: "Falta el asunto.", total: lista.length };
     if (mensaje.length < 10) return { error: "El mensaje está vacío o es muy corto.", total: lista.length };
+    if (/\[[^\]]*\]/.test(mensaje) || /\[[^\]]*\]/.test(asunto)) {
+      return { error: "Quedó texto entre corchetes [ ] de la plantilla: completalo o borralo.", total: lista.length };
+    }
+
+    const propiedadIds = formData.getAll("propiedad").map(Number).filter(Number.isSafeInteger);
+    const notaId = String(formData.get("nota") || "") || null;
+    const { propiedades, nota } = await adjuntos({ propiedadIds, notaId });
 
     if (modo === "prueba") {
       const email = String(formData.get("emailPrueba") || "").trim();
       if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return { error: "Escribí un correo válido para la prueba." };
-      const r = await enviarASuscriptores({ asunto, mensaje, lista: [{ email, nombre: null }] });
+      const r = await enviarASuscriptores({ asunto, mensaje, lista: [{ email, nombre: null }], propiedades, nota });
       return { modo, total: lista.length, emailPrueba: email, ...r };
     }
 
@@ -46,7 +53,7 @@ export async function escribirASuscriptores(prevState, formData) {
       if (lista.length === 0) return { error: "No hay suscriptores en esos grupos." };
       after(async () => {
         try {
-          await enviarASuscriptores({ asunto, mensaje, lista });
+          await enviarASuscriptores({ asunto, mensaje, lista, propiedades, nota });
         } catch (e) {
           console.error("[emailSuscriptores] falló el envío:", e);
         }

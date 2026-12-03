@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { requireUser } from "@/lib/auth";
 import { getSubscribers } from "@/lib/suscriptores";
+import { getProperties } from "@/lib/properties";
+import { blogPosts } from "@/lib/blogPosts";
 import { signOut } from "../actions";
 import SubscriberList from "./SubscriberList";
 import EscribirCorreo from "./EscribirCorreo";
@@ -11,6 +13,22 @@ export const dynamic = "force-dynamic";
 export default async function SuscriptoresPage() {
   const user = await requireUser();
   const subscribers = await getSubscribers();
+
+  // Para adjuntar al correo: solo lo que está disponible, con lo mínimo que
+  // necesita el selector.
+  let propiedades = [];
+  try {
+    propiedades = (await getProperties())
+      .filter((p) => !p.vendida && !p.alquilada && !p.proximamente)
+      .map((p) => ({
+        id: p.id,
+        title: p.title,
+        alquiler: p.operation === "alquiler" || p.modalidad === "alquiler_permanente",
+      }));
+  } catch {
+    propiedades = [];
+  }
+  const notas = blogPosts.map((b) => ({ id: b.id, title: b.title }));
 
   return (
     <main className="min-h-screen bg-gray-50">
@@ -37,7 +55,7 @@ export default async function SuscriptoresPage() {
       </header>
 
       <div className="max-w-5xl mx-auto px-4 py-6">
-        <EscribirCorreo subscribers={subscribers} />
+        <EscribirCorreo subscribers={subscribers} propiedades={propiedades} notas={notas} />
         <SubscriberList subscribers={subscribers} />
       </div>
     </main>

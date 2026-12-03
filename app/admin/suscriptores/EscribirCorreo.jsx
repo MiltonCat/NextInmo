@@ -15,15 +15,78 @@ const GRUPOS = [
   { valor: "sin", etiqueta: "Sin interés indicado" },
 ];
 
+// Plantillas: solo arrancan el texto. Lo que va entre [corchetes] hay que
+// completarlo; el panel no deja mandar si queda alguno.
+const TIPOS = [
+  { valor: "libre", etiqueta: "Mensaje libre", asunto: "", mensaje: "" },
+  {
+    valor: "precio",
+    etiqueta: "Bajó de precio",
+    asunto: "Bajó de precio: [propiedad]",
+    mensaje: "Te escribo porque bajó el precio de esta propiedad. Antes estaba en [precio anterior] y ahora está en [precio nuevo].\n\nSi te interesa verla, respondeme este correo o escribime por WhatsApp y coordinamos.",
+    conPropiedad: true,
+  },
+  {
+    valor: "disponible",
+    etiqueta: "Volvió a estar disponible",
+    asunto: "Volvió a estar disponible: [propiedad]",
+    mensaje: "Esta propiedad volvió a estar disponible. [Contá por qué, si querés: se cayó la operación, el dueño la volvió a ofrecer…]\n\nSi te interesa verla, respondeme este correo y coordinamos.",
+    conPropiedad: true,
+  },
+  {
+    valor: "seleccion",
+    etiqueta: "Selección de propiedades",
+    asunto: "[Título de la selección, ej.: Casas para entrar ya en San Martín]",
+    mensaje: "Te armé una selección de propiedades que creo que te pueden interesar. [Contá el criterio: por qué estas y para quién son.]",
+    conPropiedad: true,
+  },
+  {
+    valor: "blog",
+    etiqueta: "Nota nueva del blog",
+    asunto: "[Título o tema de la nota]",
+    mensaje: "Publicamos una nota nueva en el blog. [Contá en dos líneas de qué se trata y a quién le sirve.]",
+    conNota: true,
+  },
+  {
+    valor: "mercado",
+    etiqueta: "Novedad del mercado",
+    asunto: "[Qué cambió en el mercado]",
+    mensaje: "[Contá la novedad: un cambio de precios, una ley, el crédito, la temporada… y qué significa para quien quiere comprar, vender o alquilar en San Martín.]",
+  },
+];
+
 function grupoDe(s) {
   return GRUPOS.some((g) => g.valor === s.interes) ? s.interes : "sin";
 }
 
-export default function EscribirCorreo({ subscribers }) {
+export default function EscribirCorreo({ subscribers, propiedades = [], notas = [] }) {
   const [state, formAction, pending] = useActionState(escribirASuscriptores, undefined);
   const [abierto, setAbierto] = useState(false);
   const [elegidos, setElegidos] = useState(() => new Set(GRUPOS.map((g) => g.valor)));
   const [confirmo, setConfirmo] = useState(false);
+  const [tipo, setTipo] = useState("libre");
+  const [asunto, setAsunto] = useState("");
+  const [mensaje, setMensaje] = useState("");
+  const [elegidas, setElegidas] = useState(() => new Set());
+
+  const tipoActual = TIPOS.find((t) => t.valor === tipo) || TIPOS[0];
+
+  function elegirTipo(valor) {
+    const t = TIPOS.find((x) => x.valor === valor) || TIPOS[0];
+    setTipo(valor);
+    setAsunto(t.asunto);
+    setMensaje(t.mensaje);
+    setConfirmo(false);
+  }
+
+  function alternarPropiedad(id) {
+    setElegidas((prev) => {
+      const nuevo = new Set(prev);
+      if (nuevo.has(id)) nuevo.delete(id);
+      else nuevo.add(id);
+      return nuevo;
+    });
+  }
 
   const activos = subscribers.filter((s) => !s.estado || s.estado === "activo");
   const porGrupo = Object.fromEntries(GRUPOS.map((g) => [g.valor, 0]));
@@ -90,11 +153,29 @@ export default function EscribirCorreo({ subscribers }) {
         </fieldset>
 
         <label className="block text-sm font-medium text-gray-800">
+          Tipo de novedad
+          <select
+            value={tipo}
+            onChange={(e) => elegirTipo(e.target.value)}
+            className="mt-1 w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm font-normal"
+          >
+            {TIPOS.map((t) => (
+              <option key={t.valor} value={t.valor}>{t.etiqueta}</option>
+            ))}
+          </select>
+          <span className="mt-1 block text-xs font-normal text-gray-500">
+            Arranca el texto por vos. Lo que está entre [corchetes] completalo o borralo.
+          </span>
+        </label>
+
+        <label className="block text-sm font-medium text-gray-800">
           Asunto
           <input
             name="asunto"
             required
             maxLength={150}
+            value={asunto}
+            onChange={(e) => setAsunto(e.target.value)}
             className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm font-normal"
           />
         </label>
@@ -105,9 +186,44 @@ export default function EscribirCorreo({ subscribers }) {
             name="mensaje"
             required
             rows={9}
+            value={mensaje}
+            onChange={(e) => setMensaje(e.target.value)}
             placeholder={"Escribí como en un correo normal. Dejá una línea en blanco entre párrafos.\nLos enlaces (https://...) quedan clickeables. El saludo \"Hola, <nombre>\" y tu firma se agregan solos."}
             className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm font-normal leading-relaxed"
           />
+        </label>
+
+        <fieldset>
+          <legend className="text-sm font-medium text-gray-800">
+            Propiedades para mostrar {tipoActual.conPropiedad && <span className="font-normal text-rose-600">(elegí al menos una)</span>}
+          </legend>
+          <p className="text-xs text-gray-500">Salen como tarjeta con foto, precio y enlace, debajo del mensaje. Opcional.</p>
+          <div className="mt-2 max-h-56 overflow-y-auto rounded-lg border border-gray-200 p-2">
+            {propiedades.length === 0 && <p className="p-2 text-sm text-gray-400">No se pudo cargar el catálogo.</p>}
+            {propiedades.map((p) => (
+              <label key={p.id} className="flex items-center gap-2 rounded px-2 py-1 text-sm text-gray-800 hover:bg-gray-50">
+                <input
+                  type="checkbox"
+                  name="propiedad"
+                  value={p.id}
+                  checked={elegidas.has(p.id)}
+                  onChange={() => alternarPropiedad(p.id)}
+                />
+                <span className="text-gray-400">#{p.id}</span> {p.title}
+                <span className="ml-auto text-xs text-gray-500">{p.alquiler ? "Alquiler" : "Venta"}</span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
+
+        <label className="block text-sm font-medium text-gray-800">
+          Nota del blog para mostrar <span className="font-normal text-gray-500">(opcional)</span>
+          <select name="nota" defaultValue="" className="mt-1 w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm font-normal">
+            <option value="">Ninguna</option>
+            {notas.map((n) => (
+              <option key={n.id} value={n.id}>{n.title}</option>
+            ))}
+          </select>
         </label>
 
         <div className="flex flex-wrap items-end gap-3">
