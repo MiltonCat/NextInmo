@@ -21,6 +21,7 @@ import compactaStyles from "@/components/LuciaCompacta.module.css";
 import dynamic from "next/dynamic";
 import { crearTasacionParaLucia, resumenTasacionParaMilton } from "@/lib/luciaTasacion.mjs";
 import { pideTasacion } from "@/lib/luciaContexto.mjs";
+import { esSaludoDeFiestas } from "@/lib/temporada";
 const LuciaTasador = dynamic(() => import("@/components/LuciaTasador"), { loading: () => <p>Preparando el tasador…</p> });
 import {
   comparisonRows,
@@ -349,26 +350,36 @@ function estadoAtencion(ahora = new Date()) {
 // allá se agrega una sección, conviene agregarla acá también. La última
 // burbuja es siempre la pregunta, porque los botones cuelgan del último
 // mensaje.
-const SOY = "Hola, soy Lucía, la asistente de Catalán Propiedades.";
+const SOY_DE_SIEMPRE = "Hola, soy Lucía, la asistente de Catalán Propiedades.";
+const SOY_EN_FIESTAS = "¡Felices fiestas! Soy Lucía, la asistente de Catalán Propiedades.";
+
+// Del 15/12 al 6/1 la presentación saluda por las fiestas. Se evalúa al abrir
+// el chat (ya en el navegador), así se apaga sola el 7 de enero sin deploy.
+function soy() {
+  return esSaludoDeFiestas() ? SOY_EN_FIESTAS : SOY_DE_SIEMPRE;
+}
 
 function contextualGreeting(pathname = "/") {
   const path = pathname || "/";
   const segmentos = path.split("/").filter(Boolean);
 
   if (path.startsWith("/blog/")) {
-    return [SOY, "Si la nota te dejó con alguna duda, Milton te la contesta. ¿Con qué te ayudo?"];
+    return [soy(), "Si la nota te dejó con alguna duda, Milton te la contesta. ¿Con qué te ayudo?"];
   }
   if (path.startsWith("/vender")) {
-    return [SOY, "Si estás pensando en vender o alquilar la tuya, Milton la tasa sin cargo. ¿Arrancamos por ahí?"];
+    return [soy(), "Si estás pensando en vender o alquilar la tuya, Milton la tasa sin cargo. ¿Arrancamos por ahí?"];
   }
   if (path.startsWith("/favoritos")) {
-    return [SOY, "¿Querés que Milton te ayude a comparar las que guardaste?"];
+    return [soy(), "¿Querés que Milton te ayude a comparar las que guardaste?"];
   }
   if (segmentos[0] === "propiedades" && segmentos.length > 1) {
-    return [SOY, "Si querés te busco otras parecidas a esta. ¿O necesitás otra cosa?"];
+    return [soy(), "Si querés te busco otras parecidas a esta. ¿O necesitás otra cosa?"];
   }
   if (path.startsWith("/propiedades") || path.startsWith("/alquileres")) {
-    return [SOY, "Te ayudo a filtrar entre todo lo que hay publicado. ¿Arrancamos?"];
+    return [soy(), "Te ayudo a filtrar entre todo lo que hay publicado. ¿Arrancamos?"];
+  }
+  if (esSaludoDeFiestas()) {
+    return [SOY_EN_FIESTAS, "¿Buscás arrancar el 2027 en San Martín? ¿Con qué te doy una mano?"];
   }
   return [
     "¡Hola! Soy Lucía, la asistente de Catalán Propiedades.",
@@ -1058,7 +1069,7 @@ export default function ChatBot() {
     cancelPending();
     yaRespondioIaRef.current = false;
     const saludo = ficha
-      ? [SOY, "Preguntame lo que quieras de esta propiedad: dormitorios, cochera, superficie, condiciones…"]
+      ? [soy(), "Preguntame lo que quieras de esta propiedad: dormitorios, cochera, superficie, condiciones…"]
       : contextualGreeting(pathname);
     setActiveStep("welcome");
     sendBot(

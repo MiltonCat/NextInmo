@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useId, useRef } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import styles from "./LuciaDot.module.css";
+import { esTemporadaNavidad } from "@/lib/temporada";
 
 // La cara de Lucía: orbe rosa con luz suave, ojos y boca. Un SVG por instancia.
 //
@@ -26,6 +27,11 @@ export default function LuciaDot({ size = 36, estado = "reposo", hablando = fals
   const resplandorGrad = `lucia-resplandor-${uid}`;
   const actual = ESTADOS.has(estado) ? estado : "reposo";
   const svgRef = useRef(null);
+
+  // Gorrito de Papá Noel del 1/12 al 6/1. Se decide en un efecto y no en el
+  // render: las páginas estáticas se generan una vez y el HTML no sabe la fecha.
+  const [gorrito, setGorrito] = useState(false);
+  useEffect(() => setGorrito(esTemporadaNavidad()), []);
 
   // Los ojos siguen el cursor: se escriben dos variables CSS (--mx, --my) en el
   // SVG y el CSS mueve el ojo entero. Solo con mouse y sin "reducir movimiento".
@@ -145,6 +151,19 @@ export default function LuciaDot({ size = 36, estado = "reposo", hablando = fals
         <ellipse className={`${styles.boca} ${styles.bocaO}`} cx="50" cy="62" rx="3.4" ry="4.2" fill="#2a1d22" />
         <path className={`${styles.boca} ${styles.bocaTriste}`} d="M43 65 Q50 58 57 65" fill="none" stroke="#ffffff" strokeWidth="3" strokeLinecap="round" />
         <ellipse className={`${styles.boca} ${styles.bocaHabla}`} cx="50" cy="62" rx="5.5" ry="4" fill="#2a1d22" />
+
+        {gorrito && (
+          <g className={styles.gorrito} transform="rotate(-12 50 24)">
+            {/* Cuerpo rojo que cae hacia la derecha, con el lado de la caída más oscuro. */}
+            <path d="M26 25 Q30 8 46 3 Q62 -1 74 8 Q80 13 82 22 L76 23 Q73 15 66 12 Q60 11 60 17 L70 25 Z" fill="#c81e2d" />
+            <path d="M60 17 Q60 11 66 12 Q73 15 76 23 L82 22 Q80 13 74 8 Q70 5 66 5 Q72 9 72 14 Q66 10 62 12 Z" fill="#a3172a" />
+            {/* Ala de piel, curvada para calzar en la cabeza, y pompón. */}
+            <path d="M22 25 Q50 17 78 25 Q81 26 80 30 Q79 33 76 32 Q50 25 24 32 Q21 33 20 30 Q19 26 22 25 Z" fill="#ffffff" />
+            <path d="M24 32 Q50 25 76 32 Q79 33 80 30 Q79 34 76 34 Q50 28 24 34 Q21 34 20 30 Q21 33 24 32 Z" fill="#dcdce2" />
+            <circle cx="82" cy="24" r="6.5" fill="#ffffff" />
+            <circle cx="83.5" cy="26" r="4" fill="#dcdce2" fillOpacity="0.55" />
+          </g>
+        )}
       </g>
     </svg>
   );
