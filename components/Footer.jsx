@@ -8,7 +8,7 @@ export default function Footer() {
           <div className="col-span-2">
             <picture>
               <source media="(max-width: 767px)" srcSet="/fondoMarca.webp" width="1200" height="1200" />
-              <img src="/logo-catalan.png" alt="Catalán Propiedades" width="1230" height="142" className="block w-12 h-12 object-contain md:w-[210px] md:h-auto max-w-full mb-4" />
+              <img src="/logo-catalan-navidad.png" alt="Catalán Propiedades" width="1230" height="179" className="block w-12 h-12 object-contain md:w-[210px] md:h-auto max-w-full mb-4" />
             </picture>
             <p className="text-sm text-gray-500 mb-6 font-dm max-w-xs">
               Asesoría inmobiliaria de alto valor en San Martín de los Andes, Patagonia.
