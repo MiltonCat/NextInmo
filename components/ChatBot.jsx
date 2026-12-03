@@ -367,7 +367,7 @@ function contextualGreeting(pathname = "/") {
     return [soy(), "Si la nota te dejó con alguna duda, Milton te la contesta. ¿Con qué te ayudo?"];
   }
   if (path.startsWith("/vender")) {
-    return [soy(), "Si estás pensando en vender o alquilar la tuya, Milton la tasa sin cargo. ¿Arrancamos por ahí?"];
+    return [soy(), "Si estás pensando en vender o alquilar la tuya, contame qué tenés y Milton te asesora. ¿Arrancamos por ahí?"];
   }
   if (path.startsWith("/favoritos")) {
     return [soy(), "¿Querés que Milton te ayude a comparar las que guardaste?"];
