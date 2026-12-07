@@ -7,6 +7,7 @@ import PropertyCard from "@/components/PropertyCard";
 import { VISITANTES_PERIODO, PERIODO_TEXTO, DATO_FUENTE } from "@/lib/demandaSitio";
 import SuscripcionForm from "@/components/SuscripcionForm";
 import TrackedLink from "@/components/TrackedLink";
+import TarjetaTasador from "@/components/TarjetaTasador";
 import { RELEVADAS_PUBLICO } from "@/lib/mercado";
 import { getProperties } from "@/lib/properties";
 
@@ -179,7 +180,7 @@ export default async function Home() {
             </p>
           </div>
 
-          <div className="mx-auto grid max-w-5xl grid-cols-1 gap-4 sm:grid-cols-3">
+          <div className="mx-auto grid max-w-6xl grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {[
               {
                 event: "home_intent_buy",
@@ -236,6 +237,8 @@ export default async function Home() {
                 </span>
               </TrackedLink>
             ))}
+            {/* Tasador de m² Patagonia: se abre acá mismo, debajo de las tarjetas. */}
+            <TarjetaTasador />
           </div>
         </div>
       </section>

@@ -1,4 +1,5 @@
 import TrackedLink from "@/components/TrackedLink";
+import TasadorM2 from "@/components/TasadorM2";
 import { canonicalUrl, DEFAULT_OG_IMAGE, WA_URL } from "@/config";
 import { RELEVADAS_PUBLICO } from "@/lib/mercado";
 
@@ -160,6 +161,20 @@ export default function VenderPage() {
       </section>
 
       <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-10 md:py-14">
+
+        {/* Tasador de m² Patagonia integrado (7/12/2026). Si faltan las variables
+            NEXT_PUBLIC_M2_WIDGET_*, TasadorM2 no muestra nada y la sección se oculta. */}
+        {process.env.NEXT_PUBLIC_M2_WIDGET_URL && process.env.NEXT_PUBLIC_M2_WIDGET_KEY ? (
+          <section id="tasar" aria-labelledby="tasar-titulo" className="mb-14 scroll-mt-24">
+            <h2 id="tasar-titulo" className="text-2xl md:text-3xl font-black text-gray-900 mb-2">
+              ¿Cuánto vale tu propiedad?
+            </h2>
+            <p className="text-gray-500 text-sm md:text-base mb-8">
+              Una estimación en un minuto, con datos del mercado local. Después lo vemos juntos.
+            </p>
+            <TasadorM2 origen="vender" />
+          </section>
+        ) : null}
 
         {/* Cómo trabajamos */}
         <h2 className="text-2xl md:text-3xl font-black text-gray-900 mb-2">

@@ -7,6 +7,7 @@ import { usePerfilVisitante } from "@/hooks/usePerfilVisitante";
 import { useLucia } from "@/components/LuciaProvider";
 import { useDictado } from "@/hooks/useDictado";
 import LuciaDot from "@/components/LuciaDot";
+import PanelTasador, { TasarIcon, TASADOR_DISPONIBLE } from "@/components/PanelTasador";
 
 // 01/12/2026: el sitio se redujo a venta y alquiler. Salieron Invertir y
 // Desarrollos (en 90 días, 27 y 29 usuarios); entra Vender, que es la puerta
@@ -28,6 +29,21 @@ const CONFETTI_COLORS = ["#E8325A", "#FFD700", "#4ECDC4", "#FF6B6B", "#96CEB4", 
 
 export default function Navbar() {
   const [scrolled, setScrolled]         = useState(false);
+  // Panel del tasador de m² Patagonia (7/12/2026). Se abre desde "Tasar", con
+  // /#tasar en la dirección o con el evento "catalan:abrir-tasador".
+  const [tasarAbierto, setTasarAbierto] = useState(false);
+  useEffect(() => {
+    if (!TASADOR_DISPONIBLE) return undefined;
+    const abrir = () => setTasarAbierto(true);
+    const revisarHash = () => { if (window.location.hash === "#tasar") abrir(); };
+    revisarHash();
+    window.addEventListener("hashchange", revisarHash);
+    window.addEventListener("catalan:abrir-tasador", abrir);
+    return () => {
+      window.removeEventListener("hashchange", revisarHash);
+      window.removeEventListener("catalan:abrir-tasador", abrir);
+    };
+  }, []);
   const [openState, setOpenState]       = useState({ pathname: null, menu: false, search: false });
   const [texto, setTexto]               = useState("");
   const { openLucia, luciaAbierta } = useLucia();
@@ -209,6 +225,23 @@ export default function Navbar() {
                 </Link>
               );
             })}
+            {TASADOR_DISPONIBLE && (
+              <button
+                type="button"
+                onClick={() => setTasarAbierto(true)}
+                aria-haspopup="dialog"
+                className={`group relative flex items-center gap-1.5 px-4 py-2 text-sm font-semibold rounded-full transition-colors duration-200 ${
+                  tasarAbierto ? "text-gray-900 bg-gray-100" : "text-gray-500 hover:text-gray-900 hover:bg-gray-50"
+                }`}
+              >
+                <span className={tasarAbierto ? "text-gray-900" : "text-gray-400 group-hover:text-gray-600"}>
+                  <TasarIcon className="h-4 w-4" />
+                </span>
+                Tasar
+                {/* Punto rosa: distingue la herramienta sin competir con el CTA. */}
+                <span className="absolute right-2.5 top-1.5 h-1.5 w-1.5 rounded-full bg-rose-500" aria-hidden="true" />
+              </button>
+            )}
           </div>
 
           {/* Acá vivía el chip "Compartí tu barrio". Se bajó el 01/09/2026: la
@@ -374,7 +407,7 @@ export default function Navbar() {
       />
     ))}
     <nav className="md:hidden fixed bottom-0 left-0 right-0 z-50 border-t border-gray-200 bg-white/95 backdrop-blur supports-[backdrop-filter]:bg-white/85">
-      <div className="grid grid-cols-4 px-1 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-1.5">
+      <div className={`grid ${TASADOR_DISPONIBLE ? "grid-cols-5" : "grid-cols-4"} px-1 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-1.5`}>
         {TABS.map(({ href, label, icon }) => {
           const active = pathname.startsWith(href);
           return (
@@ -390,6 +423,20 @@ export default function Navbar() {
             </Link>
           );
         })}
+        {TASADOR_DISPONIBLE && (
+          <button
+            type="button"
+            onClick={() => setTasarAbierto(true)}
+            aria-haspopup="dialog"
+            className={`relative flex min-h-14 flex-col items-center justify-center gap-1 rounded-xl text-[11px] font-semibold transition-colors ${
+              tasarAbierto ? "text-rose-600 bg-rose-50" : "text-gray-500 hover:text-gray-800"
+            }`}
+          >
+            <span className={tasarAbierto ? "text-rose-600" : "text-gray-400"}><TasarIcon className="h-4 w-4" /></span>
+            Tasar
+            <span className="absolute right-[calc(50%-14px)] top-2 h-1.5 w-1.5 rounded-full bg-rose-500" aria-hidden="true" />
+          </button>
+        )}
         <Link
           href="/favoritos"
           className={`relative flex min-h-14 flex-col items-center justify-center gap-1 rounded-xl text-[11px] font-semibold transition-colors ${
@@ -406,6 +453,10 @@ export default function Navbar() {
         </Link>
       </div>
     </nav>
+    <PanelTasador abierto={tasarAbierto} onCerrar={() => {
+      setTasarAbierto(false);
+      if (window.location.hash === "#tasar") history.replaceState(null, "", window.location.pathname + window.location.search);
+    }} />
     </>
   );
 }
