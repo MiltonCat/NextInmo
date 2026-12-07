@@ -28,7 +28,9 @@ export default function PanelTasador({ abierto, onCerrar }) {
   // La función de cierre llega nueva en cada render del menú (que se redibuja
   // al scrollear): se guarda en un ref para no reiniciar el efecto ni mover el foco.
   const alCerrar = useRef(onCerrar);
-  alCerrar.current = onCerrar;
+  useEffect(() => {
+    alCerrar.current = onCerrar;
+  }, [onCerrar]);
 
   useEffect(() => {
     if (!abierto) return undefined;
@@ -36,8 +38,9 @@ export default function PanelTasador({ abierto, onCerrar }) {
     document.body.style.overflow = "hidden";
     const alTeclear = (e) => { if (e.key === "Escape") alCerrar.current(); };
     window.addEventListener("keydown", alTeclear);
-    setTimeout(() => cerrar.current?.focus(), 50);
+    const foco = setTimeout(() => cerrar.current?.focus(), 50);
     return () => {
+      clearTimeout(foco);
       document.body.style.overflow = anterior;
       window.removeEventListener("keydown", alTeclear);
     };

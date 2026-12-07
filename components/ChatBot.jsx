@@ -836,7 +836,7 @@ export default function ChatBot() {
   const aiLeadInviteShownRef = useRef(false);
   // Nombre y WhatsApp que la persona ya dejó en esta charla: el pedido de
   // visita no se los vuelve a pedir (02/12/2026).
-  const contactoRef = useRef(null);
+  const [contacto, setContacto] = useState(null);
   // La bienvenida del widget viaja en el historial como mensaje de Lucía, así que
   // el modelo no puede saber por ahí si ya habló en la charla. Acá sí se sabe.
   const yaRespondioIaRef = useRef(false);
@@ -1602,7 +1602,7 @@ export default function ChatBot() {
   };
 
   const pedirVisita = ({ propiedad, dia, horario, nombre, telefono }) => {
-    contactoRef.current = { nombre, telefono };
+    setContacto({ nombre, telefono });
     setLeadSent(true);
     registrarConsulta({
       tipo: "visita",
@@ -1748,7 +1748,7 @@ export default function ChatBot() {
   // de los formularios del sitio.
   const handleLeadSubmit = ({ nombre, telefono, email }) => {
     cancelPending();
-    contactoRef.current = { nombre, telefono };
+    setContacto({ nombre, telefono });
     registrarConsulta({
       tipo: "propiedad",
       nombre,
@@ -2006,7 +2006,7 @@ export default function ChatBot() {
                     <LuciaVisita
                       key={msg.visita.id}
                       propiedades={msg.visita.propiedades}
-                      contacto={contactoRef.current}
+                      contacto={contacto}
                       onPedir={pedirVisita}
                     />
                   )}
