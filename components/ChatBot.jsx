@@ -21,6 +21,7 @@ import compactaStyles from "@/components/LuciaCompacta.module.css";
 import dynamic from "next/dynamic";
 import { crearTasacionParaLucia, resumenTasacionParaMilton } from "@/lib/luciaTasacion.mjs";
 import { pideTasacion } from "@/lib/luciaContexto.mjs";
+import { TASADOR_DISPONIBLE } from "@/components/PanelTasador";
 import { esSaludoDeFiestas, esTemporadaDeVisitantes } from "@/lib/temporada";
 const LuciaTasador = dynamic(() => import("@/components/LuciaTasador"), { loading: () => <p>Preparando el tasador…</p> });
 import {
@@ -1619,6 +1620,15 @@ export default function ChatBot() {
   const handleText = (text) => {
     // 01/12/2026: el tasador salió del sitio hasta que el motor de m² Patagonia
     // se pueda integrar, y el sitio no ofrece tasaciones. Lucía deriva a /vender.
+    // 08/12/2026: el tasador de m² Patagonia está integrado en el sitio (botón «Tasar»
+    // del menú). Lucía lo ofrece y lo abre en el panel lateral, sin salir de la página.
+    if (!TASADOR_EN_CHAT && TASADOR_DISPONIBLE && pideTasacion(text)) {
+      registrarSombra(text, "tasador_m2");
+      cancelPending();
+      setTyping(false);
+      setMessages((prev) => [...prev, { role: "user", text }, { role: "bot", text: "Podés tasarla acá mismo: son cinco preguntas y en un minuto tenés el rango de publicación, el valor por m² y un informe en PDF. Si después querés verlo con Milton, te acompaña.", abrirTasador: true, recursos: [RECURSOS.vender] }]);
+      return;
+    }
     if (!TASADOR_EN_CHAT && pideTasacion(text)) {
       registrarSombra(text, "tasador_derivado");
       cancelPending();
@@ -1949,6 +1959,11 @@ export default function ChatBot() {
                     />
                   )}
 
+                  {msg.abrirTasador && TASADOR_DISPONIBLE && (
+                    <button type="button" onClick={() => { setOpen(false); trackEvent("chatbot_abrir_tasador"); window.dispatchEvent(new Event("catalan:abrir-tasador")); }} className="mt-2 w-full rounded-xl bg-gray-900 p-3 text-sm font-semibold text-white transition-colors hover:bg-gray-700">
+                      Tasar mi propiedad
+                    </button>
+                  )}
                   {!msg.feedback && msg.recursos && msg.recursos.length > 0 && (
                     <div className="mt-2 space-y-2">
                       {msg.feedback && <p className="text-[11px] font-semibold text-gray-500">Referencias de la web</p>}

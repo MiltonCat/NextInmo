@@ -111,3 +111,21 @@ test("sin ficha no hay bloque de ficha", async (t) => {
   const result = await buildLuciaKnowledge("¿Qué gastos tiene comprar?", []);
   assert.ok(!JSON.parse(result.context).snippets.some((s) => s.topic === "ficha_en_pantalla"));
 });
+
+test("con el tasador integrado, Lucía lo ofrece en vez de decir que no se tasa", async () => {
+  const antes = [process.env.NEXT_PUBLIC_M2_WIDGET_URL, process.env.NEXT_PUBLIC_M2_WIDGET_KEY];
+  const original = globalThis.fetch;
+  globalThis.fetch = async () => { throw new Error("Índice de prueba sin conexión"); };
+  process.env.NEXT_PUBLIC_M2_WIDGET_URL = "https://motor.ejemplo/widget.js";
+  process.env.NEXT_PUBLIC_M2_WIDGET_KEY = "pk_prueba";
+  try {
+    const context = JSON.parse((await buildLuciaKnowledge("Cuánto vale mi casa? quiero tasarla")).context);
+    assert.ok(context.snippets.some((item) => item.topic === "tasacion_online"));
+    assert.ok(!context.snippets.some((item) => item.topic === "tasacion_fuera_del_sitio"));
+  } finally {
+    globalThis.fetch = original;
+    [process.env.NEXT_PUBLIC_M2_WIDGET_URL, process.env.NEXT_PUBLIC_M2_WIDGET_KEY] = antes;
+    if (antes[0] === undefined) delete process.env.NEXT_PUBLIC_M2_WIDGET_URL;
+    if (antes[1] === undefined) delete process.env.NEXT_PUBLIC_M2_WIDGET_KEY;
+  }
+});
