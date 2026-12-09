@@ -67,6 +67,7 @@ No tomamos decisiones automatizadas que produzcan efectos jurídicos sobre vos.`
 Compartimos información solamente en estos casos:
 - Con Google, como proveedor de Google Analytics, en la medida descrita más arriba y de forma agregada.
 - Con OpenAI, únicamente cuando escribís una consulta libre a Lucía, para generar la respuesta solicitada. El pedido se envía con el almacenamiento del proveedor desactivado.
+- Con m² Patagonia, el servicio que hace la tasación online de este sitio. Cuando usás el tasador recibe los datos de la propiedad que cargás, para calcular la estimación. Si además dejás tu nombre, correo y teléfono, los guarda por cuenta nuestra para que podamos responderte: no los usa para otro fin ni los comparte con otras inmobiliarias.
 - Cuando una ley o una autoridad competente nos lo requiera.
 
 No transferimos tus datos a terceros con fines comerciales ajenos a la prestación de nuestros servicios.`,
@@ -141,7 +142,7 @@ export default function PrivacidadPage() {
             Política de Privacidad
           </h1>
           <p className="text-gray-400 text-base">
-            Última actualización: 1 de septiembre de 2026
+            Última actualización: 9 de diciembre de 2026
           </p>
         </div>
       </section>
