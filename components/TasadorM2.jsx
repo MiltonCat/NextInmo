@@ -16,31 +16,70 @@ import { useAnalytics } from "@/hooks/useAnalytics";
 // con la navegación entre páginas.
 //
 // Se configura con dos variables públicas. Sin ellas no se muestra nada:
-//   NEXT_PUBLIC_M2_WIDGET_URL  https://<motor>/widget.js
+//   NEXT_PUBLIC_M2_WIDGET_URL  https://m2-patagonia.app/widget.js
+//     (no usar la dirección del motor: si está dormido, el formulario tarda más de un minuto)
 //   NEXT_PUBLIC_M2_WIDGET_KEY  clave pública (pk_) registrada para este dominio
 const WIDGET_URL = process.env.NEXT_PUBLIC_M2_WIDGET_URL;
 const WIDGET_KEY = process.env.NEXT_PUBLIC_M2_WIDGET_KEY;
 // Opcional: dónde se arma el informe PDF. Sin esta variable, el widget usa m2-patagonia.app.
 const INFORME_URL = process.env.NEXT_PUBLIC_M2_INFORME_URL;
 
+// Si en este tiempo no llegó el código del tasador, se ofrece reintentar o escribir.
+const TOPE_CARGA = 12000;
+
 let cargaDelScript = null;
+let cargasFallidas = 0;
 function cargarScript() {
   if (typeof window !== "undefined" && window.M2Tasador?.montar) return Promise.resolve();
   if (!cargaDelScript) {
     cargaDelScript = new Promise((resolver, rechazar) => {
       const s = document.createElement("script");
-      s.src = WIDGET_URL;
+      // Al reintentar se cambia la dirección: si el primer pedido quedó colgado, el navegador
+      // haría esperar al segundo detrás de él.
+      s.src = cargasFallidas ? `${WIDGET_URL}${WIDGET_URL.includes("?") ? "&" : "?"}r=${cargasFallidas}` : WIDGET_URL;
       s.async = true;
       s.dataset.modo = "manual";
-      s.onload = () => (window.M2Tasador?.montar ? resolver() : rechazar(new Error("sin montar")));
-      s.onerror = () => rechazar(new Error("no cargó"));
+      const reloj = setTimeout(() => {
+        s.remove();
+        rechazar(new Error("tardó demasiado"));
+      }, TOPE_CARGA);
+      s.onload = () => {
+        clearTimeout(reloj);
+        if (window.M2Tasador?.montar) resolver();
+        else rechazar(new Error("sin montar"));
+      };
+      s.onerror = () => {
+        clearTimeout(reloj);
+        s.remove();
+        rechazar(new Error("no cargó"));
+      };
       document.head.appendChild(s);
     }).catch((e) => {
+      cargasFallidas += 1;
       cargaDelScript = null; // permite reintentar en la próxima visita a la página
       throw e;
     });
   }
   return cargaDelScript;
+}
+
+// Deja el tasador listo antes de que lo pidan. No despierta al motor: eso pasa al abrirlo.
+export function precargarTasador() {
+  if (WIDGET_URL && WIDGET_KEY) cargarScript().catch(() => {});
+}
+
+function Esqueleto() {
+  return (
+    <div role="status" className="animate-pulse motion-reduce:animate-none">
+      <span className="sr-only">Cargando el tasador</span>
+      <div className="h-1 rounded-full bg-gray-100" />
+      <div className="mt-7 h-6 w-4/5 rounded-md bg-gray-100" />
+      <div className="mt-3 h-4 w-3/5 rounded-md bg-gray-100" />
+      <div className="mt-6 grid grid-cols-2 gap-2.5">
+        {[0, 1, 2, 3].map((i) => <div key={i} className="h-16 rounded-xl bg-gray-100" />)}
+      </div>
+    </div>
+  );
 }
 
 function usd(n) {
@@ -53,6 +92,8 @@ export default function TasadorM2({ origen = "vender", estilo = "integrado" }) {
   const contenedor = useRef(null);
   const { trackEvent } = useAnalytics();
   const [fallo, setFallo] = useState(false);
+  const [listo, setListo] = useState(false);
+  const [intento, setIntento] = useState(0);
 
   useEffect(() => {
     const host = contenedor.current;
@@ -101,6 +142,8 @@ export default function TasadorM2({ origen = "vender", estilo = "integrado" }) {
           privacidad: "https://catalanpropiedades.com.ar/privacidad",
           ...(INFORME_URL ? { informe: INFORME_URL } : {}),
         });
+        if (montado) setListo(true);
+        else setFallo(true);
       })
       .catch(() => {
         if (vigente) setFallo(true);
@@ -109,11 +152,12 @@ export default function TasadorM2({ origen = "vender", estilo = "integrado" }) {
     return () => {
       vigente = false;
       destino.removeEventListener("m2:estimacion", alEstimar);
-      destino.removeEventListener("m2:contacto", alContactar);
+      // "m2:contacto" no se quita: si la persona cierra el panel justo después de mandar sus
+      // datos, la consulta igual tiene que quedar en el CRM.
       montado?.desmontar?.();
       destino.remove();
     };
-  }, [origen, estilo, trackEvent]);
+  }, [origen, estilo, trackEvent, intento]);
 
   if (!WIDGET_URL || !WIDGET_KEY) return null;
   if (fallo) {
@@ -121,6 +165,13 @@ export default function TasadorM2({ origen = "vender", estilo = "integrado" }) {
       <div className="rounded-2xl border border-gray-200 p-8">
         <p className="text-lg font-semibold text-gray-900">El tasador no está disponible en este momento.</p>
         <p className="mt-2 text-sm text-gray-500">Escribile a Milton y te pasa un valor de referencia de tu propiedad.</p>
+        <button
+          type="button"
+          onClick={() => { setFallo(false); setListo(false); setIntento((n) => n + 1); }}
+          className="mr-3 mt-5 inline-flex items-center justify-center rounded-full border border-gray-300 px-6 py-3 text-sm font-semibold text-gray-900 transition-colors hover:border-gray-900"
+        >
+          Reintentar
+        </button>
         <a
           href={WA_TASAR}
           target="_blank"
@@ -132,5 +183,10 @@ export default function TasadorM2({ origen = "vender", estilo = "integrado" }) {
       </div>
     );
   }
-  return <div ref={contenedor} className="min-h-[360px]" />;
+  return (
+    <div className="min-h-[360px]">
+      {!listo && <Esqueleto />}
+      <div ref={contenedor} />
+    </div>
+  );
 }

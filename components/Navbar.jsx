@@ -8,6 +8,7 @@ import { useLucia } from "@/components/LuciaProvider";
 import { useDictado } from "@/hooks/useDictado";
 import LuciaDot from "@/components/LuciaDot";
 import PanelTasador, { TasarIcon, TASADOR_DISPONIBLE } from "@/components/PanelTasador";
+import { precargarTasador } from "@/components/TasadorM2";
 
 // 01/12/2026: el sitio se redujo a venta y alquiler. Salieron Invertir y
 // Desarrollos (en 90 días, 27 y 29 usuarios); entra Vender, que es la puerta
@@ -39,7 +40,10 @@ export default function Navbar() {
     revisarHash();
     window.addEventListener("hashchange", revisarHash);
     window.addEventListener("catalan:abrir-tasador", abrir);
+    // Cuando la página ya terminó de cargar, se baja el código del tasador (15 KB).
+    const precarga = setTimeout(precargarTasador, 3000);
     return () => {
+      clearTimeout(precarga);
       window.removeEventListener("hashchange", revisarHash);
       window.removeEventListener("catalan:abrir-tasador", abrir);
     };
