@@ -10,11 +10,22 @@ import PropertyInquiry from "@/components/PropertyInquiry";
 import PropertySheet from "@/components/PropertySheet";
 import SimuladorCuota from "@/components/SimuladorCuota";
 import PreguntaleALucia from "@/components/PreguntaleALucia";
+import AvisameAlgoAsi from "@/components/AvisameAlgoAsi";
+import { barrioDePropiedad } from "@/lib/barrios";
 import { useFavorites } from "@/hooks/useFavorites";
 import { useAnalytics } from "@/hooks/useAnalytics";
 import { propertyWhatsappMessage, whatsappUrl } from "@/lib/whatsapp";
 import { splitPropertyDescription } from "@/lib/propertyDescription";
 import { esRemota, normalizeImages, soloFotos, soloVideos } from "@/lib/photoImages";
+
+// Precio de referencia para «algo parecido». El alquiler va en pesos.
+function precioParecido(property, isAlquiler) {
+  const valor = isAlquiler
+    ? Number(property.precioAlquilerARS) || Number(property.price)
+    : Number(property.price);
+  if (!(valor > 0)) return null;
+  return `alrededor de ${isAlquiler ? "$" : "USD"} ${valor.toLocaleString("es-AR")}`;
+}
 
 function waLink(property, message = "") {
   return whatsappUrl(message || propertyWhatsappMessage(property));
@@ -552,6 +563,27 @@ export default function PropertyDetailClient({ property }) {
                   </button>
                 </div>
               </div>
+
+              {/* «Avisame si entra algo parecido» (10/12/2026). La ficha es
+                  donde entra la gente desde Google: si esta no es la indicada,
+                  se lleva el aviso en vez de irse sin dejar nada. Lo que se
+                  guarda es lo de esta propiedad: tipo, barrio, precio y
+                  dormitorios. */}
+              {!property.vendida && !property.proximamente && (
+                <AvisameAlgoAsi
+                  placement="ficha"
+                  titulo={property.alquilada || property.reservada
+                    ? "Avisame si entra algo parecido"
+                    : "¿No es la indicada? Te avisamos si entra algo parecido"}
+                  texto="Dejanos tu correo y te escribimos cuando entre una propiedad parecida a esta."
+                  operacion={isAlquiler ? "alquiler" : "venta"}
+                  tipo={property.type || null}
+                  zona={barrioDePropiedad(property)?.nombre || null}
+                  presupuesto={precioParecido(property, isAlquiler)}
+                  dormitorios={!isLot && Number(property.bedrooms) > 0 ? Number(property.bedrooms) : null}
+                  className="mt-6"
+                />
+              )}
             </div>
           </div>
 

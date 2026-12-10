@@ -2,6 +2,7 @@
 import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 import PropertyCard from "@/components/PropertyCard";
+import AvisameAlgoAsi, { textoPresupuesto } from "@/components/AvisameAlgoAsi";
 import { useRegistrarBusqueda, disponibles } from "@/hooks/useRegistrarBusqueda";
 import { buscarPropiedades, quitarEtiqueta } from "@/lib/buscarPropiedades.mjs";
 
@@ -46,6 +47,24 @@ function AlquileresContent({ properties = [] }) {
     dormitoriosMin: interpretacion.filtros.dormitoriosMin ?? null,
     resultados: busqueda.exactos ? disponibles(filteredProperties) : 0,
   });
+
+  // «Avisame cuando entre algo así» (10/12/2026): cuando lo que buscó no está
+  // disponible, o directamente no queda ningún alquiler libre. Los alquileres
+  // se van rápido: quien llega tarde es justo quien más quiere el aviso.
+  const sinLoQueBusca = !busqueda.exactos || disponibles(filteredProperties) === 0;
+  const avisoBusqueda = sinLoQueBusca ? (
+    <AvisameAlgoAsi
+      placement="busqueda"
+      titulo="Avisame cuando entre un alquiler así"
+      texto="Ahora no tenemos uno disponible que cumpla con esto. Dejanos tu correo y te escribimos apenas entre."
+      operacion="alquiler"
+      tipo={interpretacion.filtros.tipos?.[0] || null}
+      presupuesto={textoPresupuesto(interpretacion.filtros.precioMin, interpretacion.filtros.precioMax, "alquiler")}
+      dormitorios={interpretacion.filtros.dormitoriosMin || null}
+      busqueda={searchQuery.trim() || null}
+      className="mb-6"
+    />
+  ) : null;
 
   return (
     <div className="min-h-screen bg-white">
@@ -109,6 +128,7 @@ function AlquileresContent({ properties = [] }) {
             No hay exactamente eso ahora. <strong>Esto es lo más parecido:</strong>
           </p>
         )}
+        {avisoBusqueda}
 
         {filteredProperties.length > 0 ? (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
