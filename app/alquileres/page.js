@@ -1,6 +1,6 @@
 import { connection } from "next/server";
 import { canonicalUrl, DEFAULT_OG_IMAGE } from "@/config";
-import { getProperties } from "@/lib/properties";
+import { getPropertiesCached } from "@/lib/catalogoPublico";
 import AlquileresClient from "./AlquileresClient";
 
 export const revalidate = 300;
@@ -31,7 +31,7 @@ const breadcrumbJsonLd = {
 
 export default async function AlquileresPage() {
   await connection();
-  const properties = await getProperties();
+  const properties = await getPropertiesCached();
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }} />

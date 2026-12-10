@@ -1,6 +1,7 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
+import { TAG_CATALOGO } from "@/lib/catalogoPublico";
 import { redirect } from "next/navigation";
 import { after } from "next/server";
 import { requireUser } from "@/lib/auth";
@@ -122,6 +123,9 @@ function parseImagesJson(raw) {
 
 // Refresca las páginas públicas que muestran propiedades.
 function revalidatePublic() {
+  // Los listados públicos leen el catálogo cacheado (lib/catalogoPublico.js):
+  // sin esto, un cambio del panel tardaría hasta 5 minutos en verse ahí.
+  updateTag(TAG_CATALOGO);
   revalidatePath("/");
   revalidatePath("/propiedades");
   revalidatePath("/alquileres");
