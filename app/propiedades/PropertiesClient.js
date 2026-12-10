@@ -14,7 +14,7 @@ const normalize = (v) =>
   v.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").trim();
 
 
-function PropertiesContent({ properties = [], tipoFiltro, tipoLabel }) {
+function PropertiesContent({ properties = [], tipoFiltro, tipoLabel, tipoTitulo }) {
   const searchParams = useSearchParams();
   const pathname = usePathname();
   const router = useRouter();
@@ -151,7 +151,7 @@ function PropertiesContent({ properties = [], tipoFiltro, tipoLabel }) {
                 <span className="text-primary-500 text-xs font-semibold tracking-widest uppercase">Propiedades</span>
               </div>
               <h1 className="text-3xl md:text-5xl font-black text-gray-900 font-jakarta leading-tight md:leading-[1.1]">
-                {tipoLabel ? `${tipoLabel} en San Martín de los Andes` : <>Encontrá tu lugar<br />en el sur</>}
+                {tipoLabel ? `${tipoTitulo || tipoLabel} en San Martín de los Andes` : <>Encontrá tu lugar<br />en el sur</>}
               </h1>
               <p className="text-gray-500 text-base mt-3 max-w-md leading-relaxed">
                 {tipoLabel ? `Asesoría personalizada y datos reales del mercado local` : "Del centro a la montaña · De la primera casa a la inversión soñada"}
@@ -352,8 +352,10 @@ function PropertiesContent({ properties = [], tipoFiltro, tipoLabel }) {
   );
 }
 
-export default function PropertiesClient({ properties = [], tipoFiltro, tipoLabel } = {}) {
+// `tipoTitulo` es solo lo que se lee en el H1 (p. ej. «Lotes y terrenos»).
+// `tipoLabel` sigue siendo el nombre corto que se registra como demanda.
+export default function PropertiesClient({ properties = [], tipoFiltro, tipoLabel, tipoTitulo } = {}) {
   return (
-    <PropertiesContent properties={properties} tipoFiltro={tipoFiltro} tipoLabel={tipoLabel} />
+    <PropertiesContent properties={properties} tipoFiltro={tipoFiltro} tipoLabel={tipoLabel} tipoTitulo={tipoTitulo} />
   );
 }
