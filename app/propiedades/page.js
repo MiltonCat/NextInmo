@@ -1,6 +1,6 @@
 import { connection } from "next/server";
 import { canonicalUrl, DEFAULT_OG_IMAGE } from "@/config";
-import { getProperties } from "@/lib/properties";
+import { getPropertiesCached } from "@/lib/catalogoPublico";
 import PropertiesClient from "./PropertiesClient";
 
 export const revalidate = 300;
@@ -32,7 +32,7 @@ const breadcrumbJsonLd = {
 export default async function PropertiesPage() {
   // Los filtros de URL deben resolverse también en el HTML del servidor.
   await connection();
-  const properties = await getProperties();
+  const properties = await getPropertiesCached();
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }} />

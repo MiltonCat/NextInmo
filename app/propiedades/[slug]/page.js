@@ -3,7 +3,10 @@ import { connection } from "next/server";
 import Link from "next/link";
 import PropertyDetailClient from "@/components/PropertyDetailClient";
 import { getPropertySlug } from "@/data/properties";
-import { getProperties, getPropertyById } from "@/lib/properties";
+import { getPropertyById } from "@/lib/properties";
+// Catálogo cacheado (ver lib/catalogoPublico.js): las páginas por tipo no
+// esperan a Supabase en cada visita. Las fichas siguen con getPropertyById.
+import { getPropertiesCached as getProperties } from "@/lib/catalogoPublico";
 import { SITE_URL, canonicalUrl, DEFAULT_OG_IMAGE } from "@/config";
 import PropertiesClient from "../PropertiesClient";
 import TipoSeoContent from "@/components/TipoSeoContent";
