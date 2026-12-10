@@ -1,4 +1,4 @@
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import { connection } from "next/server";
 import Link from "next/link";
 import PropertyDetailClient from "@/components/PropertyDetailClient";
@@ -6,6 +6,9 @@ import { getPropertySlug } from "@/data/properties";
 import { getProperties, getPropertyById } from "@/lib/properties";
 import { SITE_URL, canonicalUrl, DEFAULT_OG_IMAGE } from "@/config";
 import PropertiesClient from "../PropertiesClient";
+import TipoSeoContent from "@/components/TipoSeoContent";
+import PropiedadVendida from "@/components/PropiedadVendida";
+import { resumenTipo, disponibleEnVenta } from "@/lib/resumenTipo.mjs";
 
 // Refresca desde la base cada 5 minutos. Las propiedades nuevas (no incluidas
 // en generateStaticParams) se renderizan bajo demanda gracias a dynamicParams.
@@ -17,14 +20,41 @@ function idFromSlug(slug) {
   return match ? parseInt(match[1], 10) : null;
 }
 
+// `label` es el nombre corto (se registra como demanda en el buscador).
+// `titulo` es lo que se lee en el title y el H1 cuando conviene sumar la
+// palabra con la que la gente busca: «terreno» se busca tanto como «lote».
 const TIPO_MAP = {
-  casas:         { tipos: ["Casa"],               label: "Casas",         labelSingular: "casa" },
-  departamentos: { tipos: ["Departamento", "Monoambiente"], label: "Departamentos", labelSingular: "departamento" },
-  cabanas:       { tipos: ["Cabaña", "Cabañas"],   label: "Cabañas",       labelSingular: "cabaña" },
-  lotes:         { tipos: ["Lote"],               label: "Lotes",         labelSingular: "lote" },
-  monoambientes: { tipos: ["Monoambiente"],        label: "Monoambientes", labelSingular: "monoambiente" },
-  ph:            { tipos: ["PH"],                 label: "PH",            labelSingular: "PH" },
+  casas:         { tipos: ["Casa"],               label: "Casas",         labelSingular: "casa",         articulo: "una" },
+  departamentos: { tipos: ["Departamento", "Monoambiente"], label: "Departamentos", labelSingular: "departamento", articulo: "un" },
+  cabanas:       { tipos: ["Cabaña", "Cabañas"],   label: "Cabañas",       labelSingular: "cabaña",       articulo: "una" },
+  lotes:         { tipos: ["Lote"],               label: "Lotes",         labelSingular: "lote",         articulo: "un", titulo: "Lotes y terrenos" },
+  monoambientes: { tipos: ["Monoambiente"],        label: "Monoambientes", labelSingular: "monoambiente", articulo: "un" },
+  ph:            { tipos: ["PH"],                 label: "PH",            labelSingular: "PH",           articulo: "un" },
 };
+
+const tituloTipo = (config) => config.titulo || config.label;
+
+// Página por tipo más específica que incluye a una propiedad (un monoambiente
+// va a /monoambientes/, no a /departamentos/).
+function tipoDePropiedad(property) {
+  return Object.keys(TIPO_MAP)
+    .filter((slug) => TIPO_MAP[slug].tipos.includes(property.type))
+    .sort((a, b) => TIPO_MAP[a].tipos.length - TIPO_MAP[b].tipos.length)[0] || null;
+}
+
+const estaRetirada = (p) => p.noDisponible || p.status === "no_disponible";
+
+// Hasta 3 disponibles parecidas a una vendida: primero del mismo tipo y precio
+// más cercano; si no alcanzan, se completa con el resto de lo que está en venta.
+function similaresA(property, properties) {
+  const tipoSlug = tipoDePropiedad(property);
+  const tipos = tipoSlug ? TIPO_MAP[tipoSlug].tipos : [property.type];
+  const enVenta = properties.filter((p) => p.id !== property.id && disponibleEnVenta(p));
+  const cercania = (p) => Math.abs((Number(p.price) || 0) - (Number(property.price) || 0));
+  const mismoTipo = enVenta.filter((p) => tipos.includes(p.type)).sort((a, b) => cercania(a) - cercania(b));
+  const resto = enVenta.filter((p) => !tipos.includes(p.type)).sort((a, b) => cercania(a) - cercania(b));
+  return [...mismoTipo, ...resto].slice(0, 3);
+}
 
 export async function generateStaticParams() {
   const properties = await getProperties();
@@ -45,12 +75,18 @@ export async function generateMetadata({ params }) {
   const tipoConfig = TIPO_MAP[slug];
   if (tipoConfig) {
     const properties = await getProperties();
-    const count = properties.filter((p) => tipoConfig.tipos.includes(p.type)).length;
+    // Solo lo disponible en venta: antes contaba también vendidas y alquileres.
+    const { cantidad, precioMin } = resumenTipo(properties, tipoConfig.tipos);
+    const titulo = tituloTipo(tipoConfig);
+    const plural = slug === "ph" ? "PH" : titulo.toLowerCase();
+    const description = cantidad > 0
+      ? `${cantidad} ${cantidad === 1 ? tipoConfig.labelSingular : plural} en venta en San Martín de los Andes${precioMin ? `, desde USD ${precioMin.toLocaleString("es-AR")}` : ""}. Precios publicados hoy y asesoría local de Catalán Propiedades.`
+      : `${titulo} en venta en San Martín de los Andes, Patagonia. Asesoría local y datos reales del mercado de Catalán Propiedades.`;
     return {
-      title: `${tipoConfig.label} en venta en San Martín de los Andes`,
-      description: `${count} ${tipoConfig.label.toLowerCase()} en venta en San Martín de los Andes, Patagonia. Asesoría personalizada y datos reales del mercado local.`,
+      title: `${titulo} en venta en San Martín de los Andes`,
+      description,
       openGraph: {
-        title: `${tipoConfig.label} en venta en San Martín de los Andes — Catalán Propiedades`,
+        title: `${titulo} en venta en San Martín de los Andes — Catalán Propiedades`,
         description: `Encontrá tu ${tipoConfig.labelSingular} ideal en San Martín de los Andes con asesoría de Catalán Propiedades.`,
         url: canonicalUrl(`/propiedades/${slug}`),
         type: "website",
@@ -58,8 +94,8 @@ export async function generateMetadata({ params }) {
       },
       twitter: {
         card: "summary_large_image",
-        title: `${tipoConfig.label} en venta en San Martín de los Andes`,
-        description: `${count} ${tipoConfig.label.toLowerCase()} con asesoría personalizada.`,
+        title: `${titulo} en venta en San Martín de los Andes`,
+        description,
         images: [DEFAULT_OG_IMAGE],
       },
       alternates: { canonical: canonicalUrl(`/propiedades/${slug}`) },
@@ -68,10 +104,25 @@ export async function generateMetadata({ params }) {
 
   // Página de detalle de propiedad
   const property = await getPropertyById(idFromSlug(slug));
-  if (!property || property.vendida || property.noDisponible || property.status === "no_disponible") {
+  if (!property || (!property.vendida && estaRetirada(property))) {
+    // Inexistente (404) o retirada (redirige a su tipo): nada que indexar.
     return {
       title: "Propiedad no disponible",
       robots: { index: false, follow: false },
+    };
+  }
+
+  if (property.vendida) {
+    // La ficha vendida sigue indexable: conserva el lugar que ya ganó en
+    // Google y lo convierte en visitas a lo parecido que está disponible.
+    const canonical = canonicalUrl(`/propiedades/${getPropertySlug(property)}`);
+    const title = `Vendida: ${property.title}`;
+    const description = `Esta ${property.type?.toLowerCase() || "propiedad"} en ${property.location} ya se vendió. Mirá las disponibles más parecidas.`;
+    return {
+      title,
+      description,
+      openGraph: { title, description, url: canonical, type: "website", locale: "es_AR", siteName: "Catalán Propiedades" },
+      alternates: { canonical },
     };
   }
 
@@ -127,20 +178,66 @@ export default async function PropiedadesSlugPage({ params }) {
       itemListElement: [
         { "@type": "ListItem", position: 1, name: "Inicio", item: canonicalUrl("/") },
         { "@type": "ListItem", position: 2, name: "Propiedades", item: canonicalUrl("/propiedades") },
-        { "@type": "ListItem", position: 3, name: tipoConfig.label, item: canonicalUrl(`/propiedades/${slug}`) },
+        { "@type": "ListItem", position: 3, name: tituloTipo(tipoConfig), item: canonicalUrl(`/propiedades/${slug}`) },
       ],
     };
+    const properties = await getProperties();
+    const otrosTipos = Object.keys(TIPO_MAP)
+      .filter((t) => t !== slug)
+      .map((t) => ({ slug: t, titulo: tituloTipo(TIPO_MAP[t]) }));
     return (
       <>
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }} />
-        <PropertiesClient properties={await getProperties()} tipoFiltro={tipoConfig.tipos} tipoLabel={tipoConfig.label} />
+        <PropertiesClient properties={properties} tipoFiltro={tipoConfig.tipos} tipoLabel={tipoConfig.label} tipoTitulo={tipoConfig.titulo} />
+        <TipoSeoContent
+          slug={slug}
+          config={tipoConfig}
+          resumen={resumenTipo(properties, tipoConfig.tipos)}
+          otrosTipos={otrosTipos}
+        />
       </>
     );
   }
 
   // Página de detalle de propiedad — acepta tanto slug descriptivo como ID numérico.
   const property = await getPropertyById(idFromSlug(slug));
-  if (!property || property.vendida || property.noDisponible || property.status === "no_disponible") notFound();
+  if (!property) notFound();
+
+  if (property.vendida) {
+    const tipoSlug = tipoDePropiedad(property);
+    const tipoConfigVendida = tipoSlug ? TIPO_MAP[tipoSlug] : null;
+    const canonicalVendida = canonicalUrl(`/propiedades/${getPropertySlug(property)}`);
+    const breadcrumbVendida = {
+      "@context": "https://schema.org",
+      "@type": "BreadcrumbList",
+      itemListElement: [
+        { "@type": "ListItem", position: 1, name: "Inicio", item: canonicalUrl("/") },
+        { "@type": "ListItem", position: 2, name: "Propiedades", item: canonicalUrl("/propiedades") },
+        { "@type": "ListItem", position: 3, name: property.title, item: canonicalVendida },
+      ],
+    };
+    return (
+      <>
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbVendida) }} />
+        <PropiedadVendida
+          property={property}
+          similares={similaresA(property, await getProperties())}
+          tipoHref={tipoSlug ? `/propiedades/${tipoSlug}` : "/propiedades"}
+          tipoTexto={tipoConfigVendida ? (tipoSlug === "ph" ? "PH" : tituloTipo(tipoConfigVendida).toLowerCase()) : "propiedades"}
+        />
+      </>
+    );
+  }
+
+  // Retirada sin venderse: no se muestra (puede haber sido a pedido del
+  // dueño), pero su URL no se pierde en un 404: pasa a la página de su tipo.
+  if (estaRetirada(property)) {
+    const tipoSlug = tipoDePropiedad(property);
+    permanentRedirect(
+      property.modalidad === "alquiler_permanente" ? "/alquileres/"
+        : tipoSlug ? `/propiedades/${tipoSlug}/` : "/propiedades/"
+    );
+  }
 
   const isAlquiler = property.modalidad === "alquiler_permanente";
   const canonical = canonicalUrl(`/propiedades/${getPropertySlug(property)}`);
