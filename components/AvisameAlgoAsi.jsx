@@ -74,6 +74,19 @@ export default function AvisameAlgoAsi({
   const { trackRadarView, trackRadarSignupStart, trackRadarSignupComplete, trackNewsletterSignup } = useAnalytics();
 
   const tipoNormal = tipoParaSuscripcion(tipo);
+
+  // Si la persona cambia la búsqueda (o pasa a otra ficha) el aviso vuelve a
+  // empezar: el "Listo" de antes era para otra cosa y esta todavía no se anotó.
+  const criterio = JSON.stringify([placement, operacion, tipo, zona, presupuesto, dormitorios, busqueda]);
+  const [criterioMostrado, setCriterioMostrado] = useState(criterio);
+  const criterioActual = useRef(criterio);
+  if (criterio !== criterioMostrado) {
+    setCriterioMostrado(criterio);
+    setEstado("idle");
+  }
+  useEffect(() => {
+    criterioActual.current = criterio;
+  }, [criterio]);
   // Lo que se le muestra a la persona: qué le vamos a avisar.
   const resumen = [
     tipo ? String(tipo) : null,
@@ -111,6 +124,7 @@ export default function AvisameAlgoAsi({
     e.preventDefault();
     if (estado === "enviando") return;
     setEstado("enviando");
+    const criterioEnviado = criterio;
     try {
       const res = await fetch("/api/suscripcion/", {
         method: "POST",
@@ -135,9 +149,11 @@ export default function AvisameAlgoAsi({
         trackNewsletterSignup(interes);
         trackRadarSignupComplete(placement, interes);
       }
+      // Si mientras tanto cambió la búsqueda, no confirmamos la nueva.
+      if (criterioActual.current !== criterioEnviado) return;
       setEstado(ok ? "ok" : "error");
     } catch {
-      setEstado("error");
+      if (criterioActual.current === criterioEnviado) setEstado("error");
     }
   }
 
