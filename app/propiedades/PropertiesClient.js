@@ -4,6 +4,7 @@ import { useSearchParams, usePathname, useRouter } from "next/navigation";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import PropertyCard from "@/components/PropertyCard";
+import AvisameAlgoAsi, { textoPresupuesto } from "@/components/AvisameAlgoAsi";
 import { useRegistrarBusqueda, disponibles } from "@/hooks/useRegistrarBusqueda";
 import { buscarPropiedades, quitarEtiqueta } from "@/lib/buscarPropiedades.mjs";
 
@@ -113,14 +114,21 @@ function PropertiesContent({ properties = [], tipoFiltro, tipoLabel, tipoTitulo 
     const valor = searchParams.get(nombre);
     return valor === "si" ? true : valor === "no" ? false : null;
   };
-  useRegistrarBusqueda({
-    origen: "catalogo",
+  const buscado = {
     operacion: tabEfectivo === "alquiler_permanente" ? "alquiler" : "venta",
     tipo: tipoLabel || (filter !== "Todos" ? filter : null) || interpretacion.filtros.tipos?.[0] || null,
-    texto: searchQuery,
     precioMin: numeroParam("priceMin") ?? rangoPrecio.min ?? interpretacion.filtros.precioMin ?? null,
     precioMax: numeroParam("priceMax") ?? rangoPrecio.max ?? interpretacion.filtros.precioMax ?? null,
     dormitoriosMin: numeroParam("bedrooms") ?? interpretacion.filtros.dormitoriosMin ?? null,
+  };
+  useRegistrarBusqueda({
+    origen: "catalogo",
+    operacion: buscado.operacion,
+    tipo: buscado.tipo,
+    texto: searchQuery,
+    precioMin: buscado.precioMin,
+    precioMax: buscado.precioMax,
+    dormitoriosMin: buscado.dormitoriosMin,
     metrosMin: numeroParam("metersMin") ?? numeroParam("meters"),
     piscina: siNoParam("pool"),
     cochera: siNoParam("garage"),
@@ -139,6 +147,26 @@ function PropertiesContent({ properties = [], tipoFiltro, tipoLabel, tipoTitulo 
   const updateSearch = (value) => setSearchQuery(value);
 
   const hasActiveFilters = searchQuery.trim() !== "" || filter !== "Todos";
+
+  // «Avisame cuando entre algo así» (10/12/2026): aparece cuando la persona
+  // buscó algo concreto y no hay nada disponible que lo cumpla. Es el momento
+  // en que más sentido tiene dejar el correo.
+  const buscoAlgo = hasActiveFilters || Boolean(tipoFiltro) || priceRange !== "Todos" ||
+    ["priceMin", "priceMax", "bedrooms", "meters", "metersMin", "pool", "garage"].some((k) => searchParams.get(k));
+  const sinLoQueBusca = !busqueda.exactos || disponibles(filteredProperties) === 0;
+  const avisoBusqueda = buscoAlgo && sinLoQueBusca ? (
+    <AvisameAlgoAsi
+      placement="busqueda"
+      titulo="Avisame cuando entre algo así"
+      texto="Ahora no tenemos exactamente esto. Dejanos tu correo y te escribimos apenas entre."
+      operacion={buscado.operacion}
+      tipo={buscado.tipo}
+      presupuesto={textoPresupuesto(buscado.precioMin, buscado.precioMax, buscado.operacion)}
+      dormitorios={buscado.dormitoriosMin || null}
+      busqueda={searchQuery.trim() || null}
+      className="mb-6"
+    />
+  ) : null;
 
   return (
     <div className="min-h-screen bg-white">
@@ -327,6 +355,7 @@ function PropertiesContent({ properties = [], tipoFiltro, tipoLabel, tipoTitulo 
             No hay exactamente eso ahora. <strong>Esto es lo más parecido:</strong>
           </p>
         )}
+        {avisoBusqueda}
 
         {viewMode === "map" ? (
           <div className="h-[500px] rounded-lg overflow-hidden border">

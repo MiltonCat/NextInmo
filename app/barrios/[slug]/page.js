@@ -24,6 +24,7 @@ import { DIMENSIONES, nivelDePublicacion, formatearProporcion } from "@/lib/barr
 import { getProperties } from "@/lib/properties";
 import { getPropertySlug } from "@/data/properties";
 import BarrioEncuestaCTA from "@/components/BarrioEncuestaCTA";
+import AvisameAlgoAsi from "@/components/AvisameAlgoAsi";
 
 // Las opiniones se van sumando: la ficha se revalida sin necesidad de deploy.
 export const revalidate = 3600;
@@ -487,6 +488,16 @@ export default async function BarrioPage({ params }) {
             </ul>
           </section>
         )}
+
+        {/* ── Avisame si entra algo en el barrio (10/12/2026) ──────────── */}
+        <AvisameAlgoAsi
+          placement="barrio"
+          titulo={`Avisame cuando entre algo en ${barrio.nombre}`}
+          texto={propiedades.length > 0
+            ? `Dejanos tu correo y te escribimos apenas entre una propiedad nueva en ${barrio.nombre}.`
+            : `Hoy no tenemos propiedades disponibles en ${barrio.nombre}. Dejanos tu correo y te escribimos apenas entre una.`}
+          zona={barrio.nombre}
+        />
 
         {/* ── Sumá tu opinión ──────────────────────────────────────── */}
         <BarrioEncuestaCTA slug={slug} nombre={barrio.nombre} />

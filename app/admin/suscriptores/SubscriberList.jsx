@@ -10,6 +10,20 @@ const INTERES_LABEL = {
   mirar: "Solo mirando",
 };
 
+// De dónde se anotó cada uno. Los tres últimos son los avisos del 10/12/2026
+// (components/AvisameAlgoAsi.jsx).
+const ORIGEN_LABEL = {
+  web: "Formulario del home",
+  tasador: "Tasador",
+  "test-inversor": "Test inversor",
+  chatbot: "Lucía",
+  cuenta: "Cuenta",
+  busqueda: "Búsqueda sin resultados",
+  ficha: "Ficha de propiedad",
+  barrio: "Página de barrio",
+  baja: "Baja desde un aviso",
+};
+
 function formatFecha(iso) {
   try {
     return new Date(iso).toLocaleDateString("es-AR", {
@@ -22,9 +36,11 @@ function formatFecha(iso) {
 
 export default function SubscriberList({ subscribers }) {
   const [copiado, setCopiado] = useState(false);
+  // Los dados de baja se siguen viendo, marcados, pero no se cuentan ni se copian.
+  const activos = (subscribers || []).filter((s) => !s.estado || s.estado === "activo");
 
   async function copiarEmails() {
-    const emails = subscribers.map((s) => s.email).join(", ");
+    const emails = activos.map((s) => s.email).join(", ");
     try {
       await navigator.clipboard.writeText(emails);
       setCopiado(true);
@@ -47,7 +63,8 @@ export default function SubscriberList({ subscribers }) {
     <div>
       <div className="flex items-center justify-between mb-3">
         <p className="text-sm text-gray-500">
-          {subscribers.length} {subscribers.length === 1 ? "suscriptor" : "suscriptores"}
+          {activos.length} {activos.length === 1 ? "suscriptor activo" : "suscriptores activos"}
+          {subscribers.length > activos.length && ` · ${subscribers.length - activos.length} dados de baja`}
         </p>
         <button
           onClick={copiarEmails}
@@ -79,6 +96,12 @@ export default function SubscriberList({ subscribers }) {
               <tr key={s.id} className="hover:bg-gray-50">
                 <td className="px-4 py-3">
                   <a href={`mailto:${s.email}`} className="text-gray-900 hover:underline">{s.email}</a>
+                  {s.estado === "baja" && (
+                    <span className="ml-2 rounded-full bg-gray-200 px-2 py-0.5 text-xs font-medium text-gray-700">Dado de baja</span>
+                  )}
+                  {s.source && (
+                    <p className="mt-0.5 text-xs text-gray-400">{ORIGEN_LABEL[s.source] || s.source}</p>
+                  )}
                 </td>
                 <td className="px-4 py-3 text-gray-700">{s.nombre || "—"}</td>
                 <td className="px-4 py-3 text-gray-600">{INTERES_LABEL[s.interes] || "—"}</td>
