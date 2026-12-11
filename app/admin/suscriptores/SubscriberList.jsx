@@ -19,6 +19,7 @@ const ORIGEN_LABEL = {
   chatbot: "Lucía",
   cuenta: "Cuenta",
   busqueda: "Búsqueda sin resultados",
+  listado: "Final del listado",
   ficha: "Ficha de propiedad",
   barrio: "Página de barrio",
   baja: "Baja desde un aviso",

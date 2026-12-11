@@ -73,6 +73,29 @@ test.describe("Buscar propiedad", () => {
     await expect(page.locator(TARJETA).first()).toBeVisible();
   });
 
+  test("al final del listado con resultados se puede pedir el aviso con la búsqueda cargada", async ({ page }) => {
+    // Respuesta falsa del alta: el test ve qué se mandaría sin anotar a nadie.
+    let enviado = null;
+    await page.route("**/api/suscripcion/", async (route) => {
+      enviado = route.request().postDataJSON();
+      return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ ok: true }) });
+    });
+
+    await page.goto("/propiedades?bedrooms=1");
+    await expect(page.locator(TARJETA).first()).toBeVisible();
+
+    const aviso = page.locator("form").filter({ hasText: "¿No está lo que buscás?" });
+    await aviso.scrollIntoViewIfNeeded();
+    await expect(aviso).toBeVisible();
+    await expect(aviso.getByText("1 dorm.")).toBeVisible();
+
+    await aviso.getByLabel("Tu correo").fill("prueba@example.com");
+    await aviso.getByRole("button", { name: "Avisame" }).click();
+
+    await expect(page.getByText("Listo, te avisamos")).toBeVisible();
+    expect(enviado).toMatchObject({ source: "listado", operacion: "venta", dormitorios: "1" });
+  });
+
   test("los tabs de modalidad cambian el listado", async ({ page }) => {
     await page.goto("/propiedades");
 

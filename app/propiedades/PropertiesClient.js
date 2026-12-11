@@ -168,6 +168,26 @@ function PropertiesContent({ properties = [], tipoFiltro, tipoLabel, tipoTitulo 
     />
   ) : null;
 
+  // El mismo aviso al final del listado cuando SÍ hay resultados (11/12/2026).
+  // La mayoría de las visitas ven propiedades y se van sin dejar el correo:
+  // acá lo puede dejar con la búsqueda que hizo ya cargada. Origen propio
+  // ("listado") para comparar en GA4 y en el panel con el de 0 resultados.
+  const avisoFinal = !avisoBusqueda && filteredProperties.length > 0 ? (
+    <AvisameAlgoAsi
+      placement="listado"
+      titulo="¿No está lo que buscás?"
+      texto={buscoAlgo
+        ? "Dejanos tu correo y te avisamos cuando entre algo así."
+        : "Dejanos tu correo y te avisamos cuando entren propiedades nuevas."}
+      operacion={buscado.operacion}
+      tipo={buscado.tipo}
+      presupuesto={textoPresupuesto(buscado.precioMin, buscado.precioMax, buscado.operacion)}
+      dormitorios={buscado.dormitoriosMin || null}
+      busqueda={searchQuery.trim() || null}
+      className="mt-10"
+    />
+  ) : null;
+
   return (
     <div className="min-h-screen bg-white">
       <section className="bg-white relative overflow-hidden pt-8 pb-10 md:pt-24 md:pb-12">
@@ -375,6 +395,7 @@ function PropertiesContent({ properties = [], tipoFiltro, tipoLabel, tipoTitulo 
             </button>
           </div>
         )}
+        {avisoFinal}
 
       </div>
     </div>
