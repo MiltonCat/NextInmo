@@ -35,6 +35,14 @@ create table if not exists public.subscribers (
 -- Listar por fecha en el panel.
 create index if not exists subscribers_created_at_idx on public.subscribers (created_at desc);
 
+-- Última vez que se anotó (11/12/2026). Quien vuelve a anotarse actualiza su
+-- fila en vez de crear otra; con esto sube arriba en el panel.
+alter table public.subscribers add column if not exists ultima_alta timestamptz;
+update public.subscribers set ultima_alta = created_at where ultima_alta is null;
+alter table public.subscribers alter column ultima_alta set default now();
+alter table public.subscribers alter column ultima_alta set not null;
+create index if not exists subscribers_ultima_alta_idx on public.subscribers (ultima_alta desc);
+
 -- RLS activo y sin policies: solo el servidor (clave secreta) puede leer/escribir.
 alter table public.subscribers enable row level security;
 `;
