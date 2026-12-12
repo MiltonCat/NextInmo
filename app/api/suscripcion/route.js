@@ -17,7 +17,9 @@ const INTERESES = new Set(["comprar", "alquilar", "invertir", "mirar"]);
 // Desde el 10/12/2026 también se anota gente desde el listado cuando no hay lo
 // que busca ("busqueda"), desde la ficha de una propiedad ("ficha") y desde la
 // página de un barrio ("barrio"). Ver components/AvisameAlgoAsi.jsx.
-const SOURCES = new Set(["web", "tasador", "test-inversor", "chatbot", "busqueda", "ficha", "barrio"]);
+// Desde el 11/12/2026, también al final del listado cuando sí hay resultados
+// ("listado").
+const SOURCES = new Set(["web", "tasador", "test-inversor", "chatbot", "busqueda", "listado", "ficha", "barrio"]);
 // Los avisos de búsqueda/ficha/barrio no preguntan el interés: lo deduce la
 // operación que se estaba mirando.
 const INTERES_POR_OPERACION = { venta: "comprar", alquiler: "alquilar" };

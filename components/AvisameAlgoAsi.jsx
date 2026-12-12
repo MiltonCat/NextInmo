@@ -4,6 +4,8 @@
 //
 // Pide solo el correo, en el momento en que la persona ya dijo qué busca:
 //  - en el listado, cuando la búsqueda no encuentra lo que pidió ("busqueda");
+//  - al final del listado cuando sí hay resultados, por si ninguno es el
+//    indicado ("listado", 11/12/2026);
 //  - en la ficha de una propiedad, por si esa no es la indicada ("ficha");
 //  - en la página de un barrio ("barrio").
 //

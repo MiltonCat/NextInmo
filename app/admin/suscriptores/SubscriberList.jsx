@@ -19,10 +19,18 @@ const ORIGEN_LABEL = {
   chatbot: "Lucía",
   cuenta: "Cuenta",
   busqueda: "Búsqueda sin resultados",
+  listado: "Final del listado",
   ficha: "Ficha de propiedad",
   barrio: "Página de barrio",
   baja: "Baja desde un aviso",
 };
+
+// Quien se anota de nuevo con el mismo correo actualiza su fila: la fecha de
+// la columna pasa a ser la de la última alta y abajo queda la primera.
+function volvioAAnotarse(s) {
+  if (!s.ultima_alta || !s.created_at) return false;
+  return new Date(s.ultima_alta) - new Date(s.created_at) > 60 * 60 * 1000;
+}
 
 function formatFecha(iso) {
   try {
@@ -108,7 +116,12 @@ export default function SubscriberList({ subscribers }) {
                 <td className="max-w-xs px-4 py-3 text-xs leading-relaxed text-gray-600">
                   {s.notas || "Sin preferencias"}
                 </td>
-                <td className="px-4 py-3 text-gray-500 whitespace-nowrap">{formatFecha(s.created_at)}</td>
+                <td className="px-4 py-3 text-gray-500 whitespace-nowrap">
+                  {formatFecha(s.ultima_alta || s.created_at)}
+                  {volvioAAnotarse(s) && (
+                    <p className="mt-0.5 text-xs text-gray-400">Se volvió a anotar · primera vez {formatFecha(s.created_at)}</p>
+                  )}
+                </td>
                 <td className="px-4 py-3 text-right">
                   <form action={removeSubscriber}>
                     <input type="hidden" name="id" value={s.id} />

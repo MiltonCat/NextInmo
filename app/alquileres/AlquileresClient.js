@@ -66,6 +66,25 @@ function AlquileresContent({ properties = [] }) {
     />
   ) : null;
 
+  // El mismo aviso al final del listado cuando SÍ hay alquileres disponibles
+  // (11/12/2026), con lo que buscó ya cargado. Ver app/propiedades/PropertiesClient.js.
+  const buscoAlgo = searchQuery.trim() !== "";
+  const avisoFinal = !avisoBusqueda && filteredProperties.length > 0 ? (
+    <AvisameAlgoAsi
+      placement="listado"
+      titulo="¿No está lo que buscás?"
+      texto={buscoAlgo
+        ? "Dejanos tu correo y te avisamos cuando entre un alquiler así."
+        : "Dejanos tu correo y te avisamos cuando entren alquileres nuevos."}
+      operacion="alquiler"
+      tipo={interpretacion.filtros.tipos?.[0] || null}
+      presupuesto={textoPresupuesto(interpretacion.filtros.precioMin, interpretacion.filtros.precioMax, "alquiler")}
+      dormitorios={interpretacion.filtros.dormitoriosMin || null}
+      busqueda={searchQuery.trim() || null}
+      className="mt-10"
+    />
+  ) : null;
+
   return (
     <div className="min-h-screen bg-white">
       <section className="bg-white relative overflow-hidden pt-8 pb-10 md:pt-24 md:pb-12">
@@ -141,6 +160,7 @@ function AlquileresContent({ properties = [] }) {
             <p className="text-gray-500 text-lg">No se encontraron propiedades en alquiler.</p>
           </div>
         )}
+        {avisoFinal}
       </div>
     </div>
   );
