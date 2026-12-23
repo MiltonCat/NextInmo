@@ -359,13 +359,19 @@ export default async function AnalyticsPage({ searchParams }) {
     else seoRadarError = String(radarResult.reason?.message || radarResult.reason);
   }
 
-  const { kpis, series, topPages, channels, devices, conversions, radarFunnel, homeIntents, whatsappSources } = overview;
+  const { kpis, series, topPages, channels, devices, conversions, tasadorFunnel, radarFunnel, homeIntents, whatsappSources } = overview;
   const causas = summarizeCauses(overview);
   const totalPageViews = topPages.reduce((acc, p) => acc + p.views, 0) || 1;
   // Total de contactos "fuertes" (todo menos suscripciones al newsletter).
   const totalContactos = conversions
     .filter((c) => c.event !== "newsletter_signup")
     .reduce((acc, c) => acc + c.count, 0);
+
+  // Tasador: de las personas que vieron un valor, cuántas dejaron sus datos.
+  const [vieronValor, dejaronDatos] = tasadorFunnel;
+  const tasaTasador = vieronValor.people > 0
+    ? `${Math.round((dejaronDatos.people / vieronValor.people) * 100)}%`
+    : "—";
 
   return (
     <main className="min-h-screen bg-gray-50">
@@ -430,6 +436,35 @@ export default async function AnalyticsPage({ searchParams }) {
               </div>
             ))}
           </div>
+        </div>
+
+        {/* Tasador: responde si trae propietarios. Cuenta personas, no veces. */}
+        <div className="rounded-2xl border border-amber-100 bg-white p-5 shadow-sm">
+          <div className="mb-3">
+            <p className="text-sm font-semibold text-gray-900">Tasador online</p>
+            <p className="text-xs text-gray-400">Cuántas personas vieron el valor de una propiedad y cuántas dejaron sus datos</p>
+          </div>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+            {[
+              { ...vieronValor, titulo: "Vieron un valor", detalle: `${formatNum(vieronValor.count)} tasaciones en total` },
+              { ...dejaronDatos, titulo: "Dejaron sus datos", detalle: `${formatNum(dejaronDatos.count)} envíos en total` },
+            ].map((item) => (
+              <div key={item.event} className="rounded-xl border border-amber-100 bg-amber-50/50 p-4">
+                <p className="text-2xl font-black text-gray-900">{formatNum(item.people)}</p>
+                <p className="mt-0.5 text-xs font-medium text-gray-600">{item.titulo}</p>
+                <p className="mt-0.5 text-xs text-gray-400">{item.detalle}</p>
+                <div className="mt-2"><Delta pct={item.changePct} /></div>
+              </div>
+            ))}
+            <div className="rounded-xl border border-amber-100 bg-amber-50/50 p-4">
+              <p className="text-2xl font-black text-gray-900">{tasaTasador}</p>
+              <p className="mt-0.5 text-xs font-medium text-gray-600">De quienes vieron un valor, dejaron sus datos</p>
+            </div>
+          </div>
+          <p className="mt-3 text-xs text-gray-400">
+            Google no ve a quienes usan bloqueadores, así que puede haber más. Los contactos, con nombre y teléfono, están en{" "}
+            <Link href="/admin/consultas" className="underline hover:text-gray-600">Consultas</Link>.
+          </p>
         </div>
 
         {/* Contenido que genera conversaciones por WhatsApp. */}
